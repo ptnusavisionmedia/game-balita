@@ -1318,3 +1318,24 @@ dll).
 
 **Diverifikasi**: `godot --headless --import` + run `Home.tscn` — lolos
 tanpa error/warning baru.
+
+## 2026-11-29 — "Mode Usia Anak" 1-2 Tahun tidak lagi reroute ke TouchAndListen
+
+User lapor "tombol hilang semua" waktu toggle ke 1-2 Tahun — ternyata
+BUKAN bug, itu perilaku `TouchAndListen.tscn` yang sudah didesain
+sengaja sejak 2026-11-26 (tap-di-mana-saja, nol tombol, lihat
+`scenes/touch_and_listen.gd`). Setelah dijelaskan, user memutuskan:
+**cabut saja routing itu** — 1-2 Tahun & 3-5 Tahun sama-sama masuk Home
+normal sekarang.
+
+**Perubahan**: `scenes/splash.gd` & `scenes/settings.gd` (tombol
+kembali) tidak lagi cek `ProgressRepository.toddler_mode` buat
+reroute ke `TouchAndListen.tscn` — keduanya selalu ke Home.
+`TouchAndListen.tscn`/`touch_and_listen.gd` DAN toggle "Mode Usia Anak"
+di Settings SENGAJA TIDAK dihapus (kode & file masih ada, cuma tidak
+lagi dipakai di 2 titik routing itu) — kalau nanti user mau aktifkan
+lagi fitur ini, tinggal kembalikan pengecekan `toddler_mode` di 2 file
+itu, tidak perlu bangun ulang dari nol.
+
+**Diverifikasi**: `godot --headless --import` + run `Splash.tscn` &
+`Settings.tscn` — lolos tanpa error/warning baru.

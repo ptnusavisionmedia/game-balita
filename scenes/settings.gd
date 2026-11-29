@@ -31,16 +31,11 @@ func _ready() -> void:
 	back_button.offset_right = 96.0
 	back_button.offset_top = 12.0
 	back_button.offset_bottom = 100.0
-	# Update 2026-11-26: kalau "Mode Usia Anak" lagi diset ke 1-2 Tahun,
-	# "kembali" dari Settings harus balik ke `TouchAndListen` (bukan
-	# Home/Gamemodes yang didesain buat 3-5 tahun) — lihat
-	# scenes/touch_and_listen.gd & Decisions Log 2026-11-26.
-	back_button.pressed.connect(func():
-		if ProgressRepository.toddler_mode:
-			GameFlow.goto_scene("res://scenes/TouchAndListen.tscn")
-		else:
-			GameFlow.go_home()
-	)
+	# Update 2026-11-29 (atas permintaan user): "kembali" dari Settings
+	# SELALU ke Home normal sekarang, berapa pun "Mode Usia Anak"-nya —
+	# lihat scenes/splash.gd untuk alasan yang sama (toddler_mode tidak
+	# lagi me-reroute ke TouchAndListen).
+	back_button.pressed.connect(func(): GameFlow.go_home())
 	add_child(back_button)
 
 	var vbox := VBoxContainer.new()
