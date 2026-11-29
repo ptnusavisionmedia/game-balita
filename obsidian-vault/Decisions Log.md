@@ -1283,3 +1283,38 @@ murni ikon tanpa teks, sama seperti Play.
 `GameModes.tscn`, `features/feature_angka/Angka.tscn` (modul lain yang
 sama-sama pakai `GameBackground`) — ketiganya lolos tanpa error/warning
 baru.
+
+## 2026-11-29 — Tombol Play menceng (hasil ChatGPT tidak presisi simetris) — diperbaiki pakai crop presisi, bukan generate ulang berkali-kali
+
+User kirim screenshot: ring emas tombol Play keliatan lebih tebal di 1
+sisi (menceng), bukan cuma soal shadow. Dicek: ChatGPT emang tidak
+pernah menjamin simetri piksel-sempurna biar diminta eksplisit sekalipun
+("perfect radial symmetry" di prompt) — wajar untuk generator gambar,
+bukan vector/geometri matematis.
+
+**Insiden kecil**: percobaan pertama re-generate nyasar — ChatGPT
+mengedit GAMBAR TERAKHIR YANG DIPILIH di chat (ternyata itu tombol
+Gamemodes, bukan Play), hasilnya malah jadi "lingkaran biru controller"
+yang tidak diminta. **Pelajaran**: kalau mau generate independen yang
+sama sekali tidak berhubungan dengan gambar sebelumnya, mulai
+percakapan BARU ("Obrolan baru"), jangan lanjut di thread yang sudah
+ada gambar lain — ChatGPT bisa salah tangkap "gambar yang dimaksud"
+dari konteks sebelumnya.
+
+**Fix final**: generate ulang di chat baru (hasil kali ini jauh lebih
+simetris dari generate sebelumnya, tapi tetap diverifikasi, bukan
+dipercaya mentah), lalu dikonfirmasi & dipresisikan lewat kode
+(`System.Drawing`): scan bounding-box alpha>200 per piksel → hitung
+margin kiri/kanan/atas/bawah (ternyata masih beda ~9px dari ~1254px
+canvas, kecil tapi ada) → crop ulang PERSIS ke kotak persegi yang
+dipusatkan pada titik tengah bounding-box (`center = (min+max)/2`,
+`half = diameter/2`) — hasilnya margin kiri=kanan=atas=bawah TERJAMIN
+sama persis secara matematis, tidak lagi bergantung presisi render
+ChatGPT. Pola ini (crop-presisi-by-code sebagai langkah FINAL setelah
+generate) dicatat sebagai pendekatan standar ke depan — jangan
+berharap ChatGPT sendiri hasilnya presisi piksel, selalu double-check +
+crop manual kalau makna "simetris"/"center" penting (badge, ikon bulat,
+dll).
+
+**Diverifikasi**: `godot --headless --import` + run `Home.tscn` — lolos
+tanpa error/warning baru.
