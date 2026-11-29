@@ -13,7 +13,12 @@ const PILL_ACTION_CREAM := "res://core/assets/images/gui/pill_action_cream.png"
 const PILL_ACTION_ACCENT := "res://core/assets/images/gui/pill_action_accent.png"
 const PILL_ACTION_SIZE := Vector2(280, 93)  # token `pill.action`, rasio 3:1
 
-const CIRCLE_FRAME := "res://core/assets/images/gui/button_circle_neutral.png"
+## Update 2026-11-29 (dilaporkan user: "polos lingkaran" — bandingkan ke
+## `play_button.png`): `button_circle_neutral.png` lama diganti
+## `icon_frame.png` (gaya sticker sama: outline coklat + rim emas +
+## highlight dot), dipakai di SEMUA tombol ikon bulat (gear settings,
+## panah kembali, rumah darurat, info) lewat `apply_icon_frame` di bawah.
+const CIRCLE_FRAME := "res://core/assets/images/gui/icon_frame.png"
 const ICON_S_SIZE := 88.0  # token `icon.s`
 
 

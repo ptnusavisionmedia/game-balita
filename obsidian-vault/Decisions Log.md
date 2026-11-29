@@ -1379,3 +1379,34 @@ sebagai background. Return type fungsi diubah dari `Button` ke
 
 **Diverifikasi**: `godot --headless --import` + run `GameModes.tscn` —
 lolos tanpa error/warning baru.
+
+## 2026-11-29 — `icon_frame.png` baru gantikan `button_circle_neutral.png` (ada artefak merah lama)
+
+User minta semua tombol ikon bulat (gear settings, panah kembali,
+rumah darurat, info — dipakai lewat `UIStyle.apply_icon_frame`, satu
+frame dipakai ulang di 6+ lokasi) jangan "polos lingkaran". Dicek:
+`button_circle_neutral.png` yang lama ternyata memang cacat dari
+pembuatannya — ada noda MERAH menyebar di sekeliling tepi lingkaran
+(artefak lama yang tidak pernah dibersihkan, baru ketahuan sekarang).
+
+**Fix**: generate ulang `icon_frame.png` (gaya sticker sama persis
+`play_button.png` — outline coklat + rim emas + highlight dot, isi
+krem kosong buat ikon ditumpuk di atasnya), dibersihkan pakai 2 teknik
+yang sudah terbukti di aset sebelumnya: alpha-threshold (hapus noda
+alpha rendah) + crop-presisi-circle-mask (bounding-box center, radius
+tetap) — hasilnya genuinely simetris & bersih, bukan cuma "kelihatan
+oke" di preview kecil. `UIStyle.CIRCLE_FRAME` diarahkan ke file baru
+ini — otomatis berlaku ke SEMUA pemanggil `apply_icon_frame` tanpa
+perlu ubah kode di 6+ lokasi.
+
+**Belum selesai**: tombol "Privacy & Policy" yang diminta user BELUM
+ada di app sama sekali (cuma ada draft teksnya di
+`docs/PRIVACY_POLICY.md`) — perlu ditambah dulu ke Settings sebagai
+item baru, bukan cuma "diganti assetnya" (karena belum ada apa-apa
+buat diganti). Rencana: tambah 1 baris pengaturan baru di
+`scenes/settings.gd` (pola sama `_make_setting_row`) yang buka dialog
+ringkasan privacy policy.
+
+**Diverifikasi**: `godot --headless --import` + run `Home.tscn`,
+`Settings.tscn`, `GameModes.tscn`, `features/feature_angka/Angka.tscn`
+— keempatnya lolos tanpa error/warning baru.
