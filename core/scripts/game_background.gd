@@ -98,22 +98,35 @@ func _add_drifting_cloud(config: Dictionary) -> void:
 	cloud.texture = load(CLOUD_TEXTURE_PATH)
 	var size: float = config["size"]
 	cloud.custom_minimum_size = Vector2(size, size)
-	cloud.size = Vector2(size, size)
+	cloud.anchor_left = 0.0
+	cloud.anchor_right = 0.0
+	cloud.anchor_top = config["y_ratio"]
+	cloud.anchor_bottom = config["y_ratio"]
 	cloud.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	cloud.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	cloud.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cloud.anchor_top = config["y_ratio"]
-	cloud.anchor_bottom = config["y_ratio"]
 	cloud.visible = false
 	add_child(cloud)
 
 	_clouds.append({
 		"node": cloud,
+		"size": size,
 		"duration": float(config["duration"]),
 		"progress": float(config["start_ratio"]),
 	})
 
 
+## Fix bug 2026-11-29 (dilaporkan user, screenshot: 1 awan tiba-tiba
+## RAKSASA menutupi tombol): dulu `cloud_width` dibaca ULANG dari
+## `cloud.size.x` tiap frame — kalau karena alasan apa pun (resize
+## layout 1 frame pertama sebelum anchor ke-apply, dll) ukurannya
+## sempat melenceng dari yang diminta config, offset yang dihitung di
+## frame itu JADI BASIS frame berikutnya juga (baca `.size.x` lagi,
+## yang sudah kadung besar) — snowball, tidak pernah balik ke ukuran
+## kecil semula. Sekarang ukuran DIAMBIL DARI `c["size"]` (nilai tetap
+## dari config, disimpan sekali di `_add_drifting_cloud`), bukan
+## dibaca balik dari node — ukuran pixel-nya TIDAK PERNAH bisa melenceng
+## dari yang diminta, berapa pun frame yang sudah lewat.
 func _process(delta: float) -> void:
 	if _clouds.is_empty():
 		return
@@ -125,7 +138,7 @@ func _process(delta: float) -> void:
 		var cloud: TextureRect = c["node"]
 		if not is_instance_valid(cloud):
 			continue
-		var cloud_width: float = cloud.size.x
+		var cloud_width: float = c["size"]
 		var progress: float = c["progress"] + delta / c["duration"]
 		c["progress"] = fmod(progress, 1.0)
 

@@ -81,11 +81,9 @@ func _ready() -> void:
 	# minta semua tombol pakai ilustrasi asli, bukan StyleBoxTexture pil
 	# generik + emoji): ganti ke `TextureButton` ilustrasi asli (gaya sama
 	# dengan Play: outline coklat + rim emas + ikon controller ter-bake),
-	# pola sama `play_button`. Teks "Gamemodes" dipindah jadi caption
-	# TERPISAH di bawah tombol (bukan ditumpuk di atas ikon yang sudah
-	# penuh gambar) — beda dari Play yang murni ikon tanpa teks, karena
-	# "gamemodes" bukan ikon seuniversal ▶ buat orang tua yang baru pertama
-	# pakai app.
+	# pola sama `play_button`. Update lanjutan (sama hari): caption teks
+	# "Gamemodes" di bawah tombol DIHAPUS lagi atas permintaan user —
+	# konsisten murni ikon tanpa teks sama sekali, sama seperti Play.
 	var choose_button := TextureButton.new()
 	const GAMEMODES_SIZE := Vector2(260, 86.6)  # rasio 3:1, sama gambar sumber
 	choose_button.texture_normal = load("res://core/assets/images/gui/gamemodes_button.png")
@@ -96,13 +94,6 @@ func _ready() -> void:
 	choose_button.pressed.connect(func(): GameFlow.goto_scene("res://scenes/GameModes.tscn"))
 	UIStyle.add_press_bounce(choose_button)
 	vbox.add_child(choose_button)
-
-	var choose_caption := Label.new()
-	choose_caption.text = "Gamemodes"
-	choose_caption.add_theme_font_size_override("font_size", 24)
-	choose_caption.add_theme_color_override("font_color", AppColors.INK)
-	choose_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vbox.add_child(choose_caption)
 
 	# Update 2026-11-22 (redesain ke-2): gear Settings pindah dari pojok
 	# kanan atas ke BAWAH tengah layar (atas permintaan user) — "agak

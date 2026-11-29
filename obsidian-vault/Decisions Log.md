@@ -1248,3 +1248,38 @@ berikutnya — GameModes badge, module tile, dll).
 
 **Diverifikasi**: `godot --headless --import` + run `Home.tscn` — lolos
 tanpa error/warning baru.
+
+## 2026-11-29 — Bug lama ketemu lagi: 1 awan drift bisa jadi RAKSASA (root cause baru, beda dari fix 2026-11-28)
+
+User kirim screenshot: 1 awan drift tiba-tiba menutupi separuh layar,
+nimpa tombol Play/Gamemodes. Sempat dikira background statis
+(`home_background.png`) yang salah — DICEK ULANG, gambar sumbernya
+bersih, tidak ada awan di kiri-bawah sama sekali. Ternyata bug beda
+dari yang diperbaiki 2026-11-28 (itu soal snap/lompat posisi karena
+resize, BUKAN soal ukuran).
+
+**Root cause**: `core/scripts/game_background.gd` `_process()` membaca
+`cloud_width` dari `cloud.size.x` (dibaca ULANG dari node tiap frame),
+bukan dari nilai tetap config. Kalau di 1 frame mana pun ukurannya
+sempat melenceng dari yang diminta (misal race condition layout
+sebelum anchor ter-apply penuh), frame BERIKUTNYA baca `.size.x` yang
+SUDAH TERLANJUR besar itu lagi untuk hitung `offset_right`/
+`offset_bottom` — snowball, tidak ada mekanisme yang pernah
+mengembalikan ke ukuran kecil semula sekali melenceng.
+
+**Fix**: simpan `size` (dari config, angka tetap 120/80) di dictionary
+`_clouds` saat `_add_drifting_cloud`, `_process` pakai `c["size"]`
+tersebut — TIDAK PERNAH baca balik `cloud.size.x` dari node. Ukuran
+pixel jadi mustahil melenceng dari yang diminta config, berapa pun
+lama game jalan. Juga set `cloud.anchor_left/right = 0.0` eksplisit di
+`_add_drifting_cloud` (sebelumnya cuma andalkan default Godot) — lebih
+jelas & defensif.
+
+**Bonus (dikonfirmasi user)**: caption teks "Gamemodes" di bawah
+tombol (ditambah beberapa jam sebelumnya) DIHAPUS lagi — konsisten
+murni ikon tanpa teks, sama seperti Play.
+
+**Diverifikasi**: `godot --headless --import` + run `Home.tscn`,
+`GameModes.tscn`, `features/feature_angka/Angka.tscn` (modul lain yang
+sama-sama pakai `GameBackground`) — ketiganya lolos tanpa error/warning
+baru.
