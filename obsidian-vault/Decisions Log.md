@@ -1159,9 +1159,57 @@ SUDAH ter-bake di gambar — beda dari pola pil teks lain di
 `docs/STYLE_GUIDE_GUI_HUD.md` yang sengaja dikosongkan biar teks bisa
 diganti; ini tombol tunggal tanpa teks, jadi baking ikon aman).
 
-**Belum selesai**: tombol "Gamemodes" masih versi code-only (emoji 🎮 +
-`button_secondary.png` pil lama) — rencana generate ilustrasi serupa
-nanti lewat alur manual yang sama.
+**Diverifikasi**: `godot --headless --import` + run `Home.tscn` — lolos
+tanpa error/warning baru.
+
+## 2026-11-29 — Otomasi Chrome berhasil dipakai penuh (device browser benar) + tombol Play & Gamemodes full-asset
+
+User minta "jangan pakai code, pakai assetsnya" untuk SEMUA tombol di
+app — scope besar, dikerjakan bertahap mulai dari Home.
+
+**Terobosan teknis**: sebelumnya otomasi `claude-in-chrome` konek ke
+device Chrome yang BUKAN yang kelihatan di layar user (2 device
+terhubung — lihat `list_connected_browsers`), jadi semua interaksi
+(generate, klik download) tidak pernah kelihatan/berhasil nyata di sisi
+user. Setelah `select_browser` pindah ke device yang benar (dikonfirmasi
+user: `onThisComputer: true`), klik tombol download ChatGPT (ikon panah
+di viewer gambar fullscreen, BUKAN dialog "Bagikan" — dialog itu sempat
+salah download file LAMA/cache, terbukti dari hash MD5 identik) berhasil
+tersimpan ke `C:\Users\User\Downloads\Image\`. Ini membuka jalan
+generate-asset otomatis penuh tanpa perlu user klik manual lagi.
+
+**Tombol Play**: shadow yang ter-bake (dikomplain user) di-crop manual
+pakai .NET `System.Drawing` (bounding-box scan pixel alpha → crop ke
+persegi pas lingkaran, buang ekor shadow ~68px di bawah) — lebih cepat
+& deterministik daripada coba-coba prompt ulang ke ChatGPT.
+
+**Tombol Gamemodes**: awalnya diminta ikon kiri + area kanan kosong
+(pola sama `button_secondary.png`/pill.action — lihat
+`docs/STYLE_GUIDE_GUI_HUD.md`), tapi ChatGPT berulang kali gagal
+("render added shading in the blank area", retry otomatis beberapa
+kali tetap ada noda gelap artifact) — kemungkinan model kesulitan
+dengan instruksi "sebagian area harus transparan/kosong sempurna".
+Disederhanakan: ikon controller memenuhi TENGAH pil (bukan badge
+kiri+area kosong kanan), hasil bersih langsung tanpa artifact.
+
+Konsekuensi desain: `choose_button` (Home) sekarang `TextureButton`
+ikon-only (sama pola `play_button`), teks "Gamemodes" dipindah jadi
+`Label` caption TERPISAH di bawah tombol (bukan ditumpuk di atas ikon)
+— beda dari Play yang murni ikon tanpa teks sama sekali, karena ikon
+joystick kurang se-universal ▶ buat orang tua yang baru pertama pakai
+app. `_apply_texture_button_style()` (helper lama buat pasang
+`button_primary.png`/`button_secondary.png`) DIHAPUS dari
+`scenes/home.gd` — sudah tidak terpakai sama sekali (kedua PNG lama itu
+sekarang nganggur di repo, belum dihapus filenya, cuma tidak direferensi
+kode).
+
+**Assets baru**: `core/assets/images/gui/play_button.png` (update,
+shadow di-crop), `core/assets/images/gui/gamemodes_button.png` (baru).
+
+**Belum selesai** (scope besar, lanjut bertahap): 4 badge kartu mode +
+6 tile modul di GameModes, tombol jawaban kuis (`BigRoundButton`), kartu
+Settings — semua masih code-drawn (`StyleBoxFlat` lingkaran/border),
+rencana diganti asset serupa satu per satu.
 
 **Diverifikasi**: `godot --headless --import` + run `Home.tscn` — lolos
 tanpa error/warning baru.

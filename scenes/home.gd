@@ -77,20 +77,32 @@ func _ready() -> void:
 	# kartu tema (Main Sendiri/Bareng Orang Tua/Jelajah Kreatif/Tantangan
 	# Harian), bukan cuma grid pilih manual. Lihat scenes/game_modes.gd &
 	# obsidian-vault/Decisions Log.md 2026-11-26.
-	# Update 2026-11-28 (dilaporkan user: "polos"): tambah emoji game
-	# controller di depan teks — pola paling murah (tanpa generate asset
-	# baru) buat kasih identitas visual "ini tombol ke mode permainan",
-	# bukan cuma label teks kosong di atas pil.
-	var choose_button := Button.new()
-	choose_button.text = "🎮  Gamemodes"
-	choose_button.custom_minimum_size = Vector2(342, 114)  # rasio 3:1, sama persis gambar sumber
+	# Update 2026-11-29 (dilaporkan user: "polos"/"masih pakai code border" —
+	# minta semua tombol pakai ilustrasi asli, bukan StyleBoxTexture pil
+	# generik + emoji): ganti ke `TextureButton` ilustrasi asli (gaya sama
+	# dengan Play: outline coklat + rim emas + ikon controller ter-bake),
+	# pola sama `play_button`. Teks "Gamemodes" dipindah jadi caption
+	# TERPISAH di bawah tombol (bukan ditumpuk di atas ikon yang sudah
+	# penuh gambar) — beda dari Play yang murni ikon tanpa teks, karena
+	# "gamemodes" bukan ikon seuniversal ▶ buat orang tua yang baru pertama
+	# pakai app.
+	var choose_button := TextureButton.new()
+	const GAMEMODES_SIZE := Vector2(260, 86.6)  # rasio 3:1, sama gambar sumber
+	choose_button.texture_normal = load("res://core/assets/images/gui/gamemodes_button.png")
+	choose_button.ignore_texture_size = true
+	choose_button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	choose_button.custom_minimum_size = GAMEMODES_SIZE
 	choose_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	choose_button.add_theme_font_size_override("font_size", 26)
-	UIStyle.apply_ink_text_color(choose_button)
-	_apply_texture_button_style(choose_button, "res://core/assets/images/button_secondary.png")
 	choose_button.pressed.connect(func(): GameFlow.goto_scene("res://scenes/GameModes.tscn"))
 	UIStyle.add_press_bounce(choose_button)
 	vbox.add_child(choose_button)
+
+	var choose_caption := Label.new()
+	choose_caption.text = "Gamemodes"
+	choose_caption.add_theme_font_size_override("font_size", 24)
+	choose_caption.add_theme_color_override("font_color", AppColors.INK)
+	choose_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vbox.add_child(choose_caption)
 
 	# Update 2026-11-22 (redesain ke-2): gear Settings pindah dari pojok
 	# kanan atas ke BAWAH tengah layar (atas permintaan user) — "agak
@@ -120,26 +132,6 @@ func _ready() -> void:
 	add_child(settings_button)
 
 
-## Pasang gambar pil (`button_primary.png`/`button_secondary.png`) jadi
-## background tombol via `StyleBoxTexture` — teksnya tetap dirender
-## Godot (`Button.text`) di atasnya, BUKAN ter-bake di gambar, supaya 1
-## gambar bisa dipakai ulang untuk teks apa pun & ukuran berapa pun
-## (lihat docs/STYLE_GUIDE_ILUSTRASI.md 5.7b).
-##
-## Update 2026-11-22 (fix bug): percobaan pertama pakai `texture_margin_*`
-## (9-slice) dengan angka dikira-kira — hasilnya tombol gepeng oval +
-## ada "lipatan" kelihatan (salah hitung margin vs ukuran tombol,
-## dilaporkan user). Diganti jadi stretch utuh TANPA margin sama sekali
-## — aman selama `custom_minimum_size` tombol dibuat SAMA RASIO dengan
-## gambar sumber (2172x724 = rasio 3:1), jadi ikut di-set di pemanggil.
-## Update 2026-11-22: helper fix font_hover_color (dulu di sini) dipindah
-## ke `core/scripts/ui_style.gd` (`UIStyle.apply_ink_text_color`) supaya
-## dipakai ulang semua tombol pil di modul lain, bukan cuma 2 tombol Home.
-func _apply_texture_button_style(button: Button, texture_path: String) -> void:
-	var style := StyleBoxTexture.new()
-	style.texture = load(texture_path)
-	for state in ["normal", "hover", "pressed", "focus"]:
-		button.add_theme_stylebox_override(state, style)
 
 
 func _on_play_pressed() -> void:
