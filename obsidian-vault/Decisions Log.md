@@ -1339,3 +1339,43 @@ itu, tidak perlu bangun ulang dari nol.
 
 **Diverifikasi**: `godot --headless --import` + run `Splash.tscn` &
 `Settings.tscn` — lolos tanpa error/warning baru.
+
+## 2026-11-29 — 4 kartu mode GameModes pakai ilustrasi asli (card_yellow/green/pink/purple.png)
+
+Lanjutan "jangan pakai code, pakai assets" — setelah badge, giliran
+BACKGROUND kartu (`StyleBoxFlat` CREAM+border aksen+shadow code-drawn)
+diganti ilustrasi asli. BEDA dari badge (1 file + `modulate`): di sini
+4 FILE TERPISAH per warna (kuning/hijau/pink/ungu), karena kartu bawa 2
+warna sekaligus (fill krem + rim aksen) — `modulate` akan ikut
+menggeser warna krem jadi kehijauan/kepinkan juga kalau dipaksa 1 aset,
+beda dari badge yang monokrom (boleh di-tint bebas).
+
+**Bug generate yang sama lagi ketemu** (3x dari 4 generate: hijau,
+pink, ungu) — interior "kosong/blank" yang diminta berulang kali
+gagal, muncul lubang hitam besar di tengah (pola identik sama
+"Bingkai lencana cincin krem berlubang" entri sebelumnya). **2 strategi
+beda dipakai**:
+1. **Hijau & ungu**: cukup diulang generate di CHAT BARU (bukan edit
+   gambar lama) — kadang langsung bersih di percobaan ke-2/pertama chat
+   baru, tanpa perlu post-processing sama sekali.
+2. **Pink**: ChatGPT SENDIRI mendeteksi hasilnya cacat ("do not meet
+   your specification") dan MINTA IZIN memperbaiki PNG-nya langsung
+   (bukan generate ulang) — diizinkan, hasilnya bersih
+   (`pink-card-repaired.png`). Baru pertama kali lihat ChatGPT
+   menawarkan koreksi proaktif begini di sesi ini.
+3. Pink & ungu masih ada jejak halus (teks bayangan/watermark sangat
+   samar di tengah, cuma kelihatan kalau di-zoom) — dibersihkan pakai
+   teknik yang sama dengan badge: paksa isi cream solid di zona
+   interior (inset dari bounding-box), BUKAN di seluruh kanvas (supaya
+   rim warna + outline coklat di tepi tidak ikut tertimpa).
+
+**Perubahan kode**: `_make_mode_card()` sekarang terima parameter baru
+`card_path` (path PNG per warna), ganti `Button` jadi `TextureButton`
++ child `TextureRect` (`STRETCH_SCALE`, nempel penuh ke rect tombol)
+sebagai background. Return type fungsi diubah dari `Button` ke
+`BaseButton` (wajib — `TextureButton` bukan subclass `Button` di Godot
+4, cuma sama-sama turunan `BaseButton`, pola sama kasus
+`UIStyle.add_press_bounce` sebelumnya).
+
+**Diverifikasi**: `godot --headless --import` + run `GameModes.tscn` —
+lolos tanpa error/warning baru.

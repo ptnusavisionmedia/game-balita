@@ -88,6 +88,7 @@ func _ready() -> void:
 	stage.add_child(cards_row)
 
 	cards_row.add_child(_make_mode_card(
+		"res://core/assets/images/gui/card_yellow.png",
 		"res://core/assets/images/gui/mode_main_sendiri.png", "🧒", AppColors.SUNSHINE,
 		"Main Sendiri",
 		"Pilih sendiri!",
@@ -95,6 +96,7 @@ func _ready() -> void:
 	))
 
 	cards_row.add_child(_make_mode_card(
+		"res://core/assets/images/gui/card_green.png",
 		"res://core/assets/images/gui/mode_bareng_ortu.png", "🤝", AppColors.LEAF,
 		"Bareng Orang Tua",
 		"Main berdua.",
@@ -102,6 +104,7 @@ func _ready() -> void:
 	))
 
 	cards_row.add_child(_make_mode_card(
+		"res://core/assets/images/gui/card_pink.png",
 		"res://core/assets/images/gui/mode_jelajah_kreatif.png", "🎨", AppColors.ACCENT_MEWARNAI,
 		"Jelajah Kreatif",
 		"Bebas eksplor.",
@@ -109,6 +112,7 @@ func _ready() -> void:
 	))
 
 	cards_row.add_child(_make_mode_card(
+		"res://core/assets/images/gui/card_purple.png",
 		"res://core/assets/images/gui/mode_tantangan_harian.png", "⭐", AppColors.ACCENT_MUSIK,
 		"Tantangan Harian",
 		"Spesial hari ini.",
@@ -123,28 +127,27 @@ func _ready() -> void:
 ## dijajar HORIZONTAL (lihat `cards_row` di `_ready`) — beda dari
 ## `_make_module_tile` (kartu persegi per modul di dalam grid "Main
 ## Sendiri") supaya 4 tema kelihatan beda level dari 6 modul.
-func _make_mode_card(icon_path: String, emoji: String, accent: Color, title_text: String, subtitle_text: String, callback: Callable) -> Button:
-	var button := Button.new()
+func _make_mode_card(card_path: String, icon_path: String, emoji: String, accent: Color, title_text: String, subtitle_text: String, callback: Callable) -> BaseButton:
+	var button := TextureButton.new()
 	button.custom_minimum_size = Vector2(280, 320)
+	button.ignore_texture_size = true
 	button.pressed.connect(callback)
 
-	# Update 2026-11-28 (dilaporkan user: "kartu hambar seperti website"):
-	# tambah shadow supaya kartu terasa "terangkat"/fisik, bukan kotak
-	# form flat. UIStyle.add_press_bounce di bawah tambah feedback tekan
-	# (scale mengecil lalu lenting) — dua-duanya bareng bikin kartu
-	# terasa seperti elemen game, bukan elemen HTML.
-	var style := StyleBoxFlat.new()
-	style.bg_color = AppColors.CREAM
-	style.border_color = accent
-	style.set_border_width_all(4)
-	style.border_width_top = 14
-	style.set_corner_radius_all(20)
-	style.set_content_margin_all(20)
-	style.shadow_size = 14
-	style.shadow_color = Color(0, 0, 0, 0.18)
-	style.shadow_offset = Vector2(0, 6)
-	for state in ["normal", "hover", "pressed", "focus"]:
-		button.add_theme_stylebox_override(state, style)
+	# Update 2026-11-29 (dilaporkan user: "kartu hambar seperti website" lalu
+	# "pakai assets juga buat card"): `StyleBoxFlat` (CREAM+border+shadow
+	# code-drawn) diganti ilustrasi asli per-warna (`card_yellow/green/
+	# pink/purple.png`, gaya sticker sama dengan play_button.png) — 4 file
+	# terpisah (bukan 1 + modulate seperti badge) karena kartu ini punya 2
+	# warna sekaligus (fill krem + rim aksen) yang modulate akan ikut
+	# menggeser warna krem-nya juga, beda dari badge yang BOLEH monokrom.
+	var card_bg := TextureRect.new()
+	card_bg.texture = load(card_path)
+	card_bg.anchor_right = 1.0
+	card_bg.anchor_bottom = 1.0
+	card_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	card_bg.stretch_mode = TextureRect.STRETCH_SCALE
+	card_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(card_bg)
 	UIStyle.add_press_bounce(button)
 
 	var column := VBoxContainer.new()
@@ -157,14 +160,23 @@ func _make_mode_card(icon_path: String, emoji: String, accent: Color, title_text
 	# Update 2026-11-28: badge dibesarkan 96→132 — ilustrasi jadi porsi
 	# DOMINAN kartu (bukan teks), sesuai prinsip "minim teks" + komplain
 	# user "kesannya website isi teks, bukan game isi gambar".
+	#
+	# Update 2026-11-29 (dilaporkan user: "jangan seperti circle/border,
+	# pakai assets"): lingkaran `StyleBoxFlat` polos diganti ilustrasi asli
+	# `badge_neutral.png` (gaya sticker sama dengan `play_button.png` —
+	# outline coklat + rim emas + highlight dot), warna aksen per mode
+	# dipasang lewat `modulate` (bukan 4 file terpisah per warna — 1 aset
+	# dipakai ulang, cukup efisien & tetap bisa recolor). Dicoba dulu di
+	# Godot sebelum commit — kalau hue hasil modulate kurang bagus di
+	# warna tertentu, pertimbangkan generate ulang per-warna nanti.
 	const BADGE_DIAMETER := 132.0
-	var badge := PanelContainer.new()
+	var badge := TextureRect.new()
+	badge.texture = load("res://core/assets/images/gui/badge_neutral.png")
+	badge.modulate = accent
 	badge.custom_minimum_size = Vector2(BADGE_DIAMETER, BADGE_DIAMETER)
+	badge.ignore_texture_size = true
+	badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var badge_style := StyleBoxFlat.new()
-	badge_style.bg_color = accent
-	badge_style.set_corner_radius_all(999)
-	badge.add_theme_stylebox_override("panel", badge_style)
 	column.add_child(badge)
 
 	if FileAccess.file_exists(icon_path):
