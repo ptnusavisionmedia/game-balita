@@ -114,6 +114,21 @@ func _ready() -> void:
 		"Panduan Orang Tua", "Ide untuk bermain bersama", parent_guide_button
 	))
 
+	card_box.add_child(HSeparator.new())
+
+	# Update 2026-11-29 (diminta user): baris "Privasi & Kebijakan" baru —
+	# belum ada sama sekali di app sebelumnya (cuma draft teks di
+	# docs/PRIVACY_POLICY.md). Buka ringkasannya lewat ModalOverlay (pola
+	# sama "Main Sendiri" di game_modes.gd) — bukan link keluar app, supaya
+	# anak tidak bisa tidak sengaja ter-navigasi keluar aplikasi.
+	var privacy_button := Button.new()
+	privacy_button.text = "Lihat"
+	UIStyle.apply_pill_action(privacy_button)
+	privacy_button.pressed.connect(_open_privacy_policy)
+	card_box.add_child(_make_setting_row(
+		"Privasi & Kebijakan", "Data kamu tidak pernah dikirim ke internet", privacy_button
+	))
+
 
 ## 1 baris pengaturan: label bold + subjudul kecil di kiri, 1 tombol
 ## aksi (pil) di kanan — pola dari mockup, dipakai ulang buat baris
@@ -180,3 +195,37 @@ func _render_age_mode_button() -> void:
 	var is_toddler := _age_mode_button.button_pressed
 	_age_mode_button.text = "1-2 Tahun" if is_toddler else "3-5 Tahun"
 	UIStyle.apply_pill_action(_age_mode_button, is_toddler)
+
+
+## Ringkasan bahasa sederhana (bagian 1 docs/PRIVACY_POLICY.md) — BUKAN
+## seluruh dokumen (itu draft teknis buat submit Play Store, bukan buat
+## dibaca orang tua di app). Ditulis ulang di sini SENGAJA diringkas,
+## bukan load file .md dari disk (lebih aman dari perubahan isi file
+## tiba-tiba tanpa sadar berubah tampilan di app — lihat prinsip
+## "privacy-by-default" di Decisions Log).
+const _PRIVACY_SUMMARY := "Wawa tidak mengumpulkan, menyimpan di server, atau membagikan data pribadi apa pun.\n\nSemua progres permainan disimpan HANYA di HP/tablet ini, tidak pernah dikirim ke internet. Tidak ada akun, tidak ada iklan, tidak ada pembelian dalam aplikasi, dan tidak ada pelacakan.\n\nUntuk menghapus semua data: uninstall aplikasi, atau Pengaturan Android → Aplikasi → Wawa → Hapus Data."
+
+
+func _open_privacy_policy() -> void:
+	var overlay := ModalOverlay.new()
+	add_child(overlay)
+
+	var content := VBoxContainer.new()
+	content.custom_minimum_size = Vector2(620, 0)
+	content.add_theme_constant_override("separation", 16)
+
+	var title := Label.new()
+	title.text = "Privasi & Kebijakan"
+	title.add_theme_font_size_override("font_size", 32)
+	title.add_theme_color_override("font_color", AppColors.INK)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(title)
+
+	var body := Label.new()
+	body.text = _PRIVACY_SUMMARY
+	body.add_theme_font_size_override("font_size", 22)
+	body.add_theme_color_override("font_color", AppColors.INK)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD
+	content.add_child(body)
+
+	overlay.show_content(content)

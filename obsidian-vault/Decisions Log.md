@@ -1410,3 +1410,31 @@ ringkasan privacy policy.
 **Diverifikasi**: `godot --headless --import` + run `Home.tscn`,
 `Settings.tscn`, `GameModes.tscn`, `features/feature_angka/Angka.tscn`
 — keempatnya lolos tanpa error/warning baru.
+
+## 2026-11-29 — Pill-action asset baru + baris "Privasi & Kebijakan" ditambah ke Settings
+
+**Pill aksi generik** (`pill_action_cream.png`, dipakai `apply_pill_action`
+di 4+ tombol: toggle suara, Mode Usia Anak, Panduan Orang Tua, dan
+sekarang Privasi) diganti gaya sticker konsisten (outline coklat + rim
+emas + highlight dot), sama pola crop/threshold dengan aset
+sebelumnya. Varian aksen (`pill_action_accent.png`, dipakai pas state
+"aktif"/ON) SENGAJA belum diganti sesi ini — scope dibatasi dulu,
+dicatat sebagai item terbuka.
+
+**Fitur baru**: baris "Privasi & Kebijakan" di Settings (setelah
+"Panduan Orang Tua") — BELUM ADA SAMA SEKALI sebelumnya di app (cuma
+draft teks di `docs/PRIVACY_POLICY.md`, PIC Bramantyo, belum
+dipublikasikan). Dibuka lewat `ModalOverlay` (pola sama "Main Sendiri"
+GameModes) menampilkan RINGKASAN bahasa sederhana (bagian 1 dokumen
+asli: data tidak pernah ke internet, cara hapus data) — SENGAJA
+ditulis ulang manual di `scenes/settings.gd` (`_PRIVACY_SUMMARY`),
+bukan load file `.md` dari disk, supaya isi yang ditampilkan di app
+stabil & terkontrol lewat kode (bukan ikut berubah kalau draft .md
+diedit orang lain tanpa sadar).
+
+**Catatan scope**: `docs/PRIVACY_POLICY.md` sendiri (dokumen lengkap
+buat submit Play Store) TIDAK disentuh — itu tetap PIC Bramantyo,
+yang ditambah di sini cuma UI ringkasannya di app.
+
+**Diverifikasi**: `godot --headless --import` + run `Settings.tscn` —
+lolos tanpa error/warning baru.
