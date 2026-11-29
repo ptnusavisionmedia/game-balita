@@ -1213,3 +1213,38 @@ rencana diganti asset serupa satu per satu.
 
 **Diverifikasi**: `godot --headless --import` + run `Home.tscn` — lolos
 tanpa error/warning baru.
+
+## 2026-11-29 — Shadow ternyata masih ada (halus, salah diagnosis sebelumnya) — dibersihkan pakai alpha threshold, bukan crop ulang
+
+User kirim screenshot: shadow MASIH kelihatan di Play & Gamemodes
+(entri sebelumnya cuma crop berdasarkan bounding-box alpha>10, ternyata
+tidak cukup — shadow ChatGPT dirender sebagai gradient alpha SANGAT
+rendah (1-90 dari 255) warna coklat-gelap yang menyebar lebar, bukan
+blok solid). Dikonfirmasi lewat pixel-probe manual (`System.Drawing`
+`GetPixel` per titik): warna di area "shadow" itu BUKAN abu-abu/hitam
+netral seperti dugaan awal, tapi coklat redup ber-alpha rendah — makanya
+kalau cuma dicek "apakah ada piksel gelap solid" jadi lolos, padahal
+secara visual (dikomposit di atas background biru langit) tetap
+kelihatan sebagai noda/haze gelap karena alpha rendah tapi menyebar di
+area luas.
+
+**Fix**: bukan crop (sudah terbukti tidak cukup untuk shadow yang
+menyebar lembut, beda dari shadow versi awal yang block solid), tapi
+alpha-threshold seluruh gambar via `System.Drawing` `LockBits` (akses
+pixel buffer langsung, jauh lebih cepat dari `GetPixel`/`SetPixel` per
+piksel untuk gambar 1000px+): semua piksel dengan alpha < 140 dipaksa
+jadi transparan penuh (0,0,0,0). Ini menghapus SEMUA jejak gradient
+shadow sekaligus (shadow manapun di gambar manapun), tanpa memotong
+bentuk tombol solidnya sendiri (yang alpha-nya konsisten ~253 di area
+intinya). Diterapkan ke `play_button.png` DAN `gamemodes_button.png`
+sekaligus (bukan cuma yang dikomplain user — defensive fix, bukan
+reaktif 1 per 1).
+
+**Pelajaran buat generate aset selanjutnya**: `System.Drawing` biasa
+(`GetPixel`) lambat untuk scan piksel per piksel (puluhan detik buat 1
+gambar ~1000x1000), `LockBits` + `Marshal.Copy` jauh lebih cepat (bisa
+dipakai lagi kalau perlu bersihkan shadow/artifact serupa dari aset
+berikutnya — GameModes badge, module tile, dll).
+
+**Diverifikasi**: `godot --headless --import` + run `Home.tscn` — lolos
+tanpa error/warning baru.
