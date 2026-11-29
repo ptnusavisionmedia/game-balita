@@ -54,40 +54,22 @@ func _ready() -> void:
 	# men-stretch tiap child ke lebar penuh layar (dilaporkan user
 	# 2026-11-21, baru kelihatan jelas setelah GameBackground dipasang).
 	#
-	# Update 2026-11-22 (redesain ke-2, atas permintaan user): "Play"
-	# BUKAN pil bertuliskan "▶ Play" lagi — jadi LINGKARAN besar isinya
-	# cuma tanda "▶" tanpa teks sama sekali (ikon = aksi, sesuai prinsip
-	# anak belum baca). Pakai `StyleBoxFlat` solid (bukan gambar pil
-	# `button_primary.png` yang sekarang nganggur di repo — rasionya 3:1,
-	# tidak cocok dipotong jadi lingkaran tanpa gambar baru) supaya tetap
-	# tajam di ukuran berapa pun & konsisten sama pola `BigRoundButton`.
-	var play_button := Button.new()
+	# Update 2026-11-29 (dilaporkan user: versi StyleBoxFlat+sheen code-only
+	# "kurang bagus"/"terlalu glossy" di iterasi pertama): diganti ilustrasi
+	# asli hasil generate (gaya "soft 3D sticker", outline coklat tebal +
+	# rim emas + hijau matte — lihat docs/ASSET_LIST.md & Decisions Log
+	# 2026-11-29), bukan lagi `StyleBoxFlat` + teks "▶". Ikon play SUDAH
+	# ter-bake di gambar (beda dari pola pil teks lain yang sengaja kosong
+	# supaya teks re-usable) — ini tombol tunggal, tidak perlu teks ganti.
+	var play_button := TextureButton.new()
 	const PLAY_DIAMETER := 220.0
+	play_button.texture_normal = load("res://core/assets/images/gui/play_button.png")
+	play_button.ignore_texture_size = true
+	play_button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 	play_button.custom_minimum_size = Vector2(PLAY_DIAMETER, PLAY_DIAMETER)
 	play_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	play_button.text = "▶"
-	play_button.add_theme_font_size_override("font_size", 80)
-	play_button.add_theme_color_override("font_color", AppColors.INK)
-	play_button.add_theme_color_override("font_hover_color", AppColors.INK)
-	play_button.add_theme_color_override("font_pressed_color", AppColors.INK)
-	play_button.add_theme_color_override("font_focus_color", AppColors.INK)
-	# Update 2026-11-28 (dilaporkan user: "polos"): border diperbesar 4→6 +
-	# shadow ditambah supaya terasa "terangkat" (pola sama kartu GameModes),
-	# + UIStyle.add_glossy_sheen (highlight kaca di sepertiga atas) biar
-	# terasa tombol 3D/jelly, bukan lingkaran warna solid flat.
-	var play_style := StyleBoxFlat.new()
-	play_style.bg_color = AppColors.SUNSHINE
-	play_style.border_color = AppColors.INK
-	play_style.set_border_width_all(6)
-	play_style.set_corner_radius_all(int(PLAY_DIAMETER / 2.0))
-	play_style.shadow_size = 16
-	play_style.shadow_color = Color(0, 0, 0, 0.22)
-	play_style.shadow_offset = Vector2(0, 8)
-	for state in ["normal", "hover", "pressed", "focus"]:
-		play_button.add_theme_stylebox_override(state, play_style)
 	play_button.pressed.connect(_on_play_pressed)
 	UIStyle.add_press_bounce(play_button)
-	UIStyle.add_glossy_sheen(play_button, PLAY_DIAMETER / 2.0, 0.44)
 	vbox.add_child(play_button)
 
 	# Update 2026-11-26: "Pilih Game" (grid 6 modul langsung di Home) diganti

@@ -1119,3 +1119,49 @@ BUKAN dieksekusi otomatis.
 
 **Diverifikasi**: `godot --headless --import` + run `Home.tscn` — lolos
 tanpa error/warning baru.
+
+## 2026-11-29 — Tombol Play dapat ilustrasi asli (gaya "soft 3D sticker"), via ChatGPT manual user (bukan MCP image-gen)
+
+Kredit MCP image-gen (Higgsfield) masih 0 — user pilih TIDAK top-up.
+Sebagai gantinya, user generate sendiri lewat ChatGPT (akun Pro) secara
+MANUAL di Chrome-nya sendiri (bukan lewat otomasi Claude in Chrome —
+dicoba dulu, GAGAL: klik sintetis ke tombol download ChatGPT tidak
+dihitung Chrome sebagai user-gesture asli, jadi tidak ada file
+tersimpan; lihat juga sesi riset "otomasi browser tidak bisa gantikan
+klik manusia utk download" — bukan diagnosis final, cukup diketahui
+sebagai batasan praktis). User juga sempat connect ke device Chrome
+yang salah (`list_connected_browsers`/`select_browser` dipakai buat
+pindah ke browser yang benar-benar terlihat di layarnya).
+
+**Iterasi gaya (2 ronde, feedback user langsung)**:
+1. Ronde 1 (oranye-kuning): ditolak — "warnanya kurang bagus".
+2. Ronde 2 (hijau+rim emas, tapi masih gaya glossy-kaca/chrome-ball
+   render): ditolak lagi — "terlalu glossy, kurang ramah balita".
+3. Ronde 3 (FINAL, dipakai): diarahkan ke gaya **"soft 3D sticker"**
+   (dicontohkan ala Duolingo/Toca Boca, BUKAN flat vector, BUKAN
+   glossy-glass render) — outline coklat tebal, rim kuning-emas, isi
+   hijau matte (bukan neon/glossy), 1 highlight lembut saja (bukan
+   kilau kaca berlapis), shading minim di bawah. Riset referensi
+   (Google Images "cute toddler kids app play button UI design")
+   dipakai buat kalibrasi gaya ini sebelum menulis prompt final.
+
+**Fix teknis terkait**: `UIStyle.add_press_bounce()` parameternya
+diubah dari `Button` ke `BaseButton` — perlu supaya helper ini juga bisa
+dipakai di `TextureButton` (Play sekarang `TextureButton`, bukan
+`Button`+`StyleBoxFlat` lagi), karena `TextureButton` bukan subclass
+`Button` di Godot 4 (keduanya sibling, sama-sama turunan `BaseButton`).
+`UIStyle.add_glossy_sheen()` (fallback code-only dari entri sebelumnya)
+DIHAPUS — sudah tidak terpakai sama sekali setelah Play pakai ilustrasi
+asli, bukan lagi `StyleBoxFlat` polos.
+
+Asset disimpan: `core/assets/images/gui/play_button.png` (ikon play
+SUDAH ter-bake di gambar — beda dari pola pil teks lain di
+`docs/STYLE_GUIDE_GUI_HUD.md` yang sengaja dikosongkan biar teks bisa
+diganti; ini tombol tunggal tanpa teks, jadi baking ikon aman).
+
+**Belum selesai**: tombol "Gamemodes" masih versi code-only (emoji 🎮 +
+`button_secondary.png` pil lama) — rencana generate ilustrasi serupa
+nanti lewat alur manual yang sama.
+
+**Diverifikasi**: `godot --headless --import` + run `Home.tscn` — lolos
+tanpa error/warning baru.
