@@ -1438,3 +1438,30 @@ yang ditambah di sini cuma UI ringkasannya di app.
 
 **Diverifikasi**: `godot --headless --import` + run `Settings.tscn` —
 lolos tanpa error/warning baru.
+
+## 2026-12-02 — Mulai eksekusi "Plan Hapus Prototipe": hapus dead-code fallback `feature_mewarnai`
+
+**Konteks**: lihat `obsidian-vault/Plan Hapus Prototipe - Aset & Animasi per Mini-Game.md`
+§A.5 — user minta semua kode gambar prototipe (circle/shape manual) dihapus total, diganti
+aset ChatGPT. Langkah pertama yang TIDAK butuh generate aset sama sekali: hapus fallback mati.
+
+**Yang dihapus** di `features/feature_mewarnai/mewarnai.gd`: variable `_uses_mask_art`, fungsi
+`_make_rect_area_button()` dan `_set_rect_button_color()` (kotak warna polos posisi manual),
+plus percabangan `if _uses_mask_art / else` di `_ready()` dan `_on_area_pressed()` disederhanakan
+jadi 1 jalur (selalu pakai mask art asli).
+
+**Kenapa aman dihapus (bukan cuma dirasa tidak kepake)**: dicek langsung
+`features/feature_mewarnai/data/mewarnai_data.json` — jumlah field `"mask"` (12) PERSIS sama
+dengan jumlah total area (`"id"`, 12) di SEMUA 3 gambar (rabbit/flower/butterfly). Artinya
+`_uses_mask_art` selalu `true` di kondisi nyata manapun — cabang `else`/fallback itu sudah jadi
+dead code sejak mask art lengkap dipasang (sebelum sesi ini), bukan cuma sekarang jadi tidak
+perlu.
+
+**Belum disentuh di commit ini** (lihat plan untuk urutan lengkap): §A.1-4/7 (ModuleIcon,
+BigRoundButton, color_blob_frame, confetti) masih MENUNGGU aset ChatGPT digenerate dulu — itu
+TIDAK bisa langsung dihapus kode-nya sebelum penggantinya ada, beda dari fallback mewarnai ini
+yang penggantinya (mask art) SUDAH terpasang duluan.
+
+**Diverifikasi**: `godot --headless --path . features/feature_mewarnai/Mewarnai.tscn
+--quit-after 1` — lolos tanpa error/warning baru. Grep `_uses_mask_art|_make_rect_area_button|
+_set_rect_button_color` di file itu — 0 hasil, bersih.

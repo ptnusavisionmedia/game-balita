@@ -30,7 +30,6 @@ var _areas: Array = []
 var _filled_ids: Dictionary = {}
 var _active_color: Color
 var _area_buttons: Dictionary = {}
-var _uses_mask_art: bool = false
 
 
 func _ready() -> void:
@@ -48,7 +47,6 @@ func _ready() -> void:
 	var picture: Dictionary = pictures[randi() % pictures.size()]
 	_areas = picture.get("areas", [])
 	_active_color = _palette[0]
-	_uses_mask_art = not _areas.is_empty() and FileAccess.file_exists(str(_areas[0].get("mask", "")))
 
 	var vbox := VBoxContainer.new()
 	vbox.anchor_right = 1.0
@@ -73,27 +71,20 @@ func _ready() -> void:
 	canvas.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	vbox.add_child(canvas)
 
-	if _uses_mask_art:
-		for area in _areas:
-			var button := _make_mask_area_button(area, canvas.custom_minimum_size)
-			canvas.add_child(button)
-			_area_buttons[area.get("id", "")] = button
-		var lineart_path: String = picture.get("lineart", "")
-		if lineart_path != "" and FileAccess.file_exists(lineart_path):
-			var lineart := TextureRect.new()
-			lineart.texture = load(lineart_path)
-			lineart.anchor_right = 1.0
-			lineart.anchor_bottom = 1.0
-			lineart.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			lineart.stretch_mode = TextureRect.STRETCH_SCALE
-			lineart.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			canvas.add_child(lineart)
-	else:
-		# Fallback kotak abu-abu posisi manual, kalau data belum punya mask.
-		for area in _areas:
-			var button := _make_rect_area_button(area)
-			canvas.add_child(button)
-			_area_buttons[area.get("id", "")] = button
+	for area in _areas:
+		var button := _make_mask_area_button(area, canvas.custom_minimum_size)
+		canvas.add_child(button)
+		_area_buttons[area.get("id", "")] = button
+	var lineart_path: String = picture.get("lineart", "")
+	if lineart_path != "" and FileAccess.file_exists(lineart_path):
+		var lineart := TextureRect.new()
+		lineart.texture = load(lineart_path)
+		lineart.anchor_right = 1.0
+		lineart.anchor_bottom = 1.0
+		lineart.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		lineart.stretch_mode = TextureRect.STRETCH_SCALE
+		lineart.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		canvas.add_child(lineart)
 
 	var palette_box := HBoxContainer.new()
 	palette_box.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -137,18 +128,6 @@ func _make_click_mask(texture: Texture2D) -> BitMap:
 	return bitmap
 
 
-## Fallback lama (kotak posisi manual) — dipakai kalau `mewarnai_data.json`
-## belum punya field "mask" (misal data custom tanpa ilustrasi asli).
-func _make_rect_area_button(area: Dictionary) -> Button:
-	var rect: Dictionary = area.get("rect", {})
-	var button := Button.new()
-	button.position = Vector2(rect.get("x", 0), rect.get("y", 0))
-	button.size = Vector2(rect.get("w", 50), rect.get("h", 50))
-	_set_rect_button_color(button, UNFILLED_COLOR)
-	button.pressed.connect(_on_area_pressed.bind(area.get("id", "")))
-	return button
-
-
 func _make_palette_swatch(color: Color) -> Button:
 	var swatch := Button.new()
 	swatch.custom_minimum_size = Vector2(64, 64)
@@ -161,24 +140,13 @@ func _make_palette_swatch(color: Color) -> Button:
 	return swatch
 
 
-func _set_rect_button_color(button: Button, color: Color) -> void:
-	var style := StyleBoxFlat.new()
-	style.bg_color = color
-	style.set_corner_radius_all(16)
-	for state in ["normal", "hover", "pressed", "focus"]:
-		button.add_theme_stylebox_override(state, style)
-
-
 ## Tidak ada "benar/salah" — tap area mana pun, warna apa pun, selalu
 ## valid. Cuma dihitung "sudah pernah diisi" buat tahu sesi selesai.
 func _on_area_pressed(area_id: String) -> void:
 	var button: Control = _area_buttons.get(area_id)
 	if button == null:
 		return
-	if _uses_mask_art:
-		button.modulate = _active_color
-	else:
-		_set_rect_button_color(button, _active_color)
+	button.modulate = _active_color
 	SfxService.play(load("res://core/assets/audio/sfx_tap.wav"))
 
 	if not _filled_ids.has(area_id):
