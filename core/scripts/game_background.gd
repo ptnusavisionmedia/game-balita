@@ -60,6 +60,19 @@ func _ready() -> void:
 	anchor_bottom = 1.0
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = true
+	# Fix bug 2026-12-02 (ditemukan lewat cek visual langsung, bukan cuma
+	# headless — lihat Decisions Log): `z_index` di Godot itu GLOBAL
+	# (dihitung relatif ke SEMUA leluhur yang `z_as_relative=true`, bukan
+	# cuma lokal ke 1 parent). `BigRoundButton` (core/scripts/big_round_button.gd)
+	# pakai `z_index = -1` di child `TextureRect` bg-nya supaya bg itu
+	# "di belakang icon/teks Button sendiri" — tapi karena GameBackground
+	# (root dekorasi scene) sebelumnya TIDAK pernah set z_index sendiri
+	# (default 0), -1 itu JUSTRU menaruh bg tombol DI BELAKANG GameBackground
+	# yang full-layar — lingkaran tombol jadi TIDAK KELIHATAN SAMA SEKALI
+	# (cuma teks/ikon mengambang tanpa bentuk tombol). z_index = -100 di
+	# sini memastikan GameBackground SELALU paling belakang, berapa pun
+	# offset negatif lokal yang dipakai elemen UI lain di atasnya.
+	z_index = -100
 
 	var texture_rect := TextureRect.new()
 	texture_rect.texture = BACKGROUND_TEXTURE

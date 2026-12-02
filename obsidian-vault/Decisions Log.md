@@ -1665,3 +1665,45 @@ device untuk konfirmasi crossfade-nya kelihatan benar.
 **Sisa dari plan**: §C.5 opsional (3 bentuk puzzle baru — bintang/hati/hexagon), dan seluruh
 "Plan Visual Besar" (board kayu scrollable GameModes, 6 background unik per mini-game,
 iris-wipe transition) — kedua-duanya masih sepenuhnya belum dikerjakan.
+
+## 2026-12-02 — Bug kritis ditemukan & diperbaiki: lingkaran `BigRoundButton` TIDAK KELIHATAN SAMA SEKALI
+
+**Cara ketemu**: atas permintaan eksplisit user ("cek visual dan screenshot atau kamu cek layar dari
+godot" — bukan headless saja, dan "aku mau kamu berprilaku kritis dan tidak menerima mentah mentah
+hasilnya"), dijalankan `features/feature_angka/Angka.tscn` berdiri sendiri (non-headless) lalu
+screenshot desktop langsung (lewat PowerShell `System.Drawing`/`System.Windows.Forms`, karena
+`mcp__computer-use__request_access` tidak bisa resolve executable Godot portable yang tidak
+terdaftar di installed-app list Windows). Hasil: 3 tombol pilihan angka ("3"/"2"/"4") tampil cuma
+sebagai **teks polos mengambang**, TANPA bentuk lingkaran/gold-rim sama sekali — padahal headless
+run sebelumnya (§B, entri animasi) lolos `exit 0` tanpa error, karena headless tidak pernah
+benar-benar me-render apa pun secara visual.
+
+**Akar masalah (diverifikasi baca kode, bukan tebakan)**: `core/scripts/big_round_button.gd` pasang
+tekstur lingkaran sebagai child `TextureRect` terpisah dengan `z_index = -1` + `z_as_relative = true`
+— niatnya "di belakang icon/teks Button SENDIRI saja" (supaya `modulate` warna cuma kena lingkaran,
+bukan ikut mewarnai icon/teks, lihat komentar lama di file itu). Tapi `z_index` di Godot **global**:
+dihitung relatif ke SEMUA leluhur yang `z_as_relative=true`, bukan cuma 1 parent langsung. Dicek
+`core/scripts/game_background.gd` — root dekorasi full-layar ini **tidak pernah set `z_index` sendiri**
+(default 0). Jadi `z_index=-1` itu bukan menaruh lingkaran "di belakang icon/teks Button", tapi
+menaruhnya di belakang SELURUH `GameBackground` yang full-layar — lingkaran jadi tertutup total,
+cuma teks/icon (digambar Button sendiri, tetap z=0) yang kelihatan.
+
+**Fix**: `GameBackground._ready()` sekarang set `z_index = -100` secara eksplisit — memastikan
+background dekoratif ini SELALU paling belakang di scene, berapa pun offset negatif lokal yang
+dipakai elemen UI lain di atasnya (termasuk `BigRoundButton`). `big_round_button.gd` sendiri **tidak
+diubah** — pola `z_index=-1`+`z_as_relative=true`-nya sudah benar secara niat, cuma butuh lantai
+(`GameBackground`) yang sungguh-sungguh di bawahnya.
+
+**Diverifikasi VISUAL** (bukan cuma headless) — screenshot ulang setelah fix: 3 tombol "2"/"3"/"1"
+sekarang tampil benar sebagai lingkaran teal solid dengan gold rim, konsisten dengan tombol speaker
+"Sebutkan" di atasnya. Headless re-run (`--headless --path . --import` + `Angka.tscn --quit-after 1`)
+tetap lolos `exit 0`.
+
+**Dampak**: bug ini mempengaruhi SEMUA modul yang pakai `BigRoundButton` (`feature_angka`,
+`feature_warna`, `feature_hewan` mode mandiri, `feature_musik`) — bukan cuma `feature_angka` yang
+kebetulan diperiksa. Fix di `GameBackground` otomatis menyelesaikannya di semua modul sekaligus
+(1 titik perbaikan, bukan 4).
+
+**Pelajaran proses**: headless-verify TERBUKTI tidak cukup untuk menangkap bug visual murni (tidak
+crash, tidak ada warning, tapi tampilan benar-benar rusak) — perlu dicek visual sungguhan (screenshot
+atau langsung lihat) minimal sekali per fitur UI baru, bukan cuma andalkan `exit 0`.
