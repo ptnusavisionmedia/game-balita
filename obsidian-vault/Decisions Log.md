@@ -1572,3 +1572,39 @@ asal ambil blob terakhir di halaman.
 feedback bounce, reference-circle scale-in, hewan crossfade, musik bar bounce, mewarnai fill
 tween, puzzle snap flourish), dan "Plan Visual Besar" (board kayu, 6 background unik, iris-wipe
 transition) — masih sepenuhnya belum dikerjakan.
+
+## 2026-12-02 — `confetti_star.png` selesai: `CPUParticles2D` di `StarRewardOverlay` pakai tekstur asli
+
+**Konteks**: lanjutan `obsidian-vault/Plan Hapus Prototipe...` §A.7/§C.4 — item terakhir dari
+daftar "ganti aset prototipe/circle polos", dipakai di overlay reward SEMUA 6 mini-game (bukan
+cuma 1 modul).
+
+**Aset baru**: `core/assets/images/decor/confetti_star.png` — sparkle 4-titik sederhana, gold
+solid (`#FFD166`, sama persis `AppColors.GOLD`) + outline putih tipis, tanpa gradient/shadow
+(sengaja lebih sederhana dari aset UI utama — partikel kecil dilihat sekilas, bukan UI utama),
+128x128 transparent PNG, opaque penuh (tidak kena bug lubang transparan seperti sesi
+`color_blob_frame.png` sebelumnya — kali ini generate pertama langsung bersih).
+
+**Implementasi**: `core/scripts/star_reward_overlay.gd` `_spawn_confetti()` — `confetti.texture`
+dipasang (sebelumnya TIDAK PERNAH diset sama sekali, jadi Godot render default kotak kecil
+solid, bukan bentuk yang didesain). Tambah `scale_amount_min/max` (0.15-0.3) supaya tekstur
+128x128 px tidak muncul sebesar aslinya saat disebar sebagai partikel. `confetti.color =
+AppColors.GOLD` TETAP dipertahankan (sebelumnya mewarnai partikel kotak default) — karena
+nilainya persis sama dengan warna fill tekstur (`#FFD166`), ini jadi no-op multiply (outline
+putih tekstur tidak ikut berubah, isi gold tetap gold), bukan double-tint yang mengubah warna.
+
+**Diverifikasi**: `godot --headless --import`, lalu headless-run SEMUA 6 scene mini-game
+(`Angka/Warna/Hewan/Musik/Mewarnai/Puzzle.tscn`, bukan cuma 1 karena overlay ini dipakai
+bersama) — 5 bersih; `Hewan.tscn` tetap melaporkan 1 leaked AudioStreamWAV yang SAMA dengan yang
+sudah dicatat di entri `BigRoundButton` sebelumnya (pre-existing, tidak terkait perubahan ini).
+
+**Kesimpulan — seluruh daftar §A "ganti aset prototipe/circle polos" (plan §A.1-§A.7) SELESAI**:
+ModuleIcon → 6 ikon modul, BigRoundButton → `button_circle_action.png`, reference-circle warna
++ palette mewarnai → `color_blob_frame.png`, confetti → `confetti_star.png`. Dead-code fallback
+(`_uses_mask_art`, `_make_rect_area_button`) sudah dihapus di awal sesi. Sisa dari
+`obsidian-vault/Plan Hapus Prototipe...` yang BELUM dikerjakan: seluruh daftar animasi §B
+(hearts sequential, feedback bounce, reference-circle scale-in, hewan crossfade, musik bar
+bounce, mewarnai fill tween + indikator aktif — SUDAH ditambah duluan di entri sebelumnya,
+puzzle snap flourish), §C.5 opsional (3 bentuk puzzle baru). "Plan Visual Besar" (board kayu,
+6 background unik per mini-game, iris-wipe transition) masih sepenuhnya terpisah & belum
+dikerjakan.

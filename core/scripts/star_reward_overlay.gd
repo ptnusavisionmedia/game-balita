@@ -75,10 +75,17 @@ func _ready() -> void:
 	continued.emit()
 
 
+## Update 2026-12-02 (lihat obsidian-vault/Plan Hapus Prototipe - Aset &
+## Animasi per Mini-Game.md §A.7/§C.4): `texture` DIPASANG — sebelumnya
+## tidak diset sama sekali, jadi Godot render default-nya kotak kecil
+## solid, bukan bentuk yang didesain. `scale_amount_min/max` ditambah
+## supaya ukuran partikel (asalnya 128x128 px tekstur) kelihatan pas kecil
+## saat disebar, bukan sebesar tekstur aslinya.
 func _spawn_confetti() -> void:
 	var confetti := CPUParticles2D.new()
 	add_child(confetti)
 	confetti.position = Vector2(get_viewport_rect().size.x / 2.0, 0)
+	confetti.texture = load("res://core/assets/images/decor/confetti_star.png")
 	confetti.amount = 60
 	confetti.lifetime = 2.0
 	confetti.one_shot = true
@@ -88,5 +95,7 @@ func _spawn_confetti() -> void:
 	confetti.gravity = Vector2(0, 300)
 	confetti.initial_velocity_min = 100
 	confetti.initial_velocity_max = 300
+	confetti.scale_amount_min = 0.15
+	confetti.scale_amount_max = 0.3
 	confetti.color = AppColors.GOLD
 	confetti.emitting = true
