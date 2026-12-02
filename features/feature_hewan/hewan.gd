@@ -174,7 +174,8 @@ func _render_mandiri_question() -> void:
 		var button := BigRoundButton.new()
 		button.accent_color = AppColors.ACCENT_HEWAN
 		_apply_animal_icon(button, animal)
-		button.pressed.connect(_on_choice_pressed.bind(idx))
+		button.pivot_offset = button.custom_minimum_size / 2.0
+		button.pressed.connect(_on_choice_pressed.bind(idx, button))
 		_choices_box.add_child(button)
 
 
@@ -193,10 +194,20 @@ func _apply_animal_icon(button: Button, animal: Dictionary) -> void:
 		button.text = "%s\n%s" % [animal.get("placeholder_emoji", "?"), animal.get("name", "?")]
 
 
-func _on_choice_pressed(chosen_index: int) -> void:
+## Pop kecil di tombol benar sebelum pindah soal (plan §B.3, sama pola
+## `feature_angka`/`feature_warna`).
+func _animate_correct_feedback(button: Control) -> void:
+	var tween := create_tween()
+	tween.tween_property(button, "scale", Vector2(1.15, 1.15), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(button, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	await tween.finished
+
+
+func _on_choice_pressed(chosen_index: int, button: Button) -> void:
 	if chosen_index == _targets[_question_index]:
 		SfxService.play(load("res://core/assets/audio/sfx_correct.wav"))
 		_correct_count += 1
+		await _animate_correct_feedback(button)
 		if _question_index + 1 >= _targets.size():
 			_show_reward(_correct_count)
 		else:
@@ -308,15 +319,22 @@ func _render_guided_current(revealed: bool) -> void:
 	if revealed:
 		var animal: Dictionary = _animals[_guided_order[_guided_index]]
 		var image_path: String = animal.get("image", "")
+		var reveal_node: Control
 		if image_path != "" and FileAccess.file_exists(image_path):
 			_reveal_image.texture = load(image_path)
 			_reveal_image.visible = true
 			_reveal_icon.visible = false
+			reveal_node = _reveal_image
 		else:
 			_reveal_icon.text = animal.get("placeholder_emoji", "?")
 			_reveal_icon.visible = true
 			_reveal_image.visible = false
+			reveal_node = _reveal_icon
 		_reveal_name.text = animal.get("name", "?")
+		# Update 2026-12-02 (lihat plan §B.3): sebelumnya swap `.visible`
+		# INSTAN antara "？" dan jawaban — crossfade + scale-in kecil biar
+		# "reveal" terasa seperti momen, bukan cut tiba-tiba.
+		_animate_reveal(reveal_node)
 	else:
 		# Disamarkan — silhouette "?" sampai tap "Lihat Jawaban".
 		_reveal_image.visible = false
@@ -326,6 +344,17 @@ func _render_guided_current(revealed: bool) -> void:
 	# Petunjuk cuma muncul di hewan pertama, supaya tidak mengganggu
 	# giliran berikutnya (lihat obsidian-vault/Specs/feature_hewan.md).
 	_hint_label.visible = (_shown_count == 1)
+
+
+## Crossfade + scale-in kecil untuk momen "reveal" (plan §B.3).
+func _animate_reveal(node: Control) -> void:
+	node.pivot_offset = node.custom_minimum_size / 2.0
+	node.modulate.a = 0.0
+	node.scale = Vector2(0.8, 0.8)
+	var tween := create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(node, "modulate:a", 1.0, 0.25)
+	tween.tween_property(node, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _on_reveal_pressed() -> void:

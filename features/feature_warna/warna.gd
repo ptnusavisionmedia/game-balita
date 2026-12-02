@@ -133,6 +133,9 @@ func _render_question() -> void:
 	var target: Dictionary = _current_target()
 	_reference_circle.modulate = Color(target.get("color_hex", "#FFFFFF"))
 	_reference_label.text = target.get("name", "?")
+	# Update 2026-12-02 (lihat plan §B.2): warna acuan sebelumnya ganti
+	# INSTAN tiap soal — scale-in bounce biar terasa "disajikan".
+	_animate_scale_in(_reference_circle)
 
 	for child in _choices_box.get_children():
 		child.queue_free()
@@ -149,14 +152,34 @@ func _render_question() -> void:
 		else:
 			# Placeholder visual: emoji, sampai ilustrasi asli ada.
 			button.text = color_data.get("placeholder_emoji", "?")
-		button.pressed.connect(_on_choice_pressed.bind(idx))
+		button.pivot_offset = button.custom_minimum_size / 2.0
+		button.pressed.connect(_on_choice_pressed.bind(idx, button))
 		_choices_box.add_child(button)
 
 
-func _on_choice_pressed(chosen_index: int) -> void:
+## Shared helper scale-in bounce — dipakai `_reference_circle` tiap soal
+## baru muncul (plan §B.2).
+func _animate_scale_in(node: Control) -> void:
+	node.pivot_offset = node.custom_minimum_size / 2.0
+	node.scale = Vector2.ZERO
+	var tween := create_tween()
+	tween.tween_property(node, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Pop kecil di tombol benar sebelum pindah soal (plan §B.2, sama pola
+## `feature_angka`).
+func _animate_correct_feedback(button: Control) -> void:
+	var tween := create_tween()
+	tween.tween_property(button, "scale", Vector2(1.15, 1.15), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(button, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	await tween.finished
+
+
+func _on_choice_pressed(chosen_index: int, button: Button) -> void:
 	if chosen_index == _targets[_question_index]:
 		SfxService.play(load("res://core/assets/audio/sfx_correct.wav"))
 		_correct_count += 1
+		await _animate_correct_feedback(button)
 		if _question_index + 1 >= _targets.size():
 			_show_reward()
 		else:

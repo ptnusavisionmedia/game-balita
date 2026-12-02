@@ -170,13 +170,23 @@ func _on_palette_pressed(index: int) -> void:
 	_set_active_swatch(index)
 
 
+## Tween warna + "pop" kecil saat area diisi (plan §B.5) — sebelumnya
+## `modulate` diganti INSTAN, terasa seperti di-swap bukan "dicat".
+func _animate_area_fill(button: Control, target_color: Color) -> void:
+	button.pivot_offset = button.size / 2.0
+	var tween := create_tween()
+	tween.tween_property(button, "modulate", target_color, 0.18)
+	tween.parallel().tween_property(button, "scale", Vector2(1.05, 1.05), 0.09).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(button, "scale", Vector2.ONE, 0.09).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+
+
 ## Tidak ada "benar/salah" — tap area mana pun, warna apa pun, selalu
 ## valid. Cuma dihitung "sudah pernah diisi" buat tahu sesi selesai.
 func _on_area_pressed(area_id: String) -> void:
 	var button: Control = _area_buttons.get(area_id)
 	if button == null:
 		return
-	button.modulate = _active_color
+	_animate_area_fill(button, _active_color)
 	SfxService.play(load("res://core/assets/audio/sfx_tap.wav"))
 
 	if not _filled_ids.has(area_id):

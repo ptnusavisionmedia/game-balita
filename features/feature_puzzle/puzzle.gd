@@ -254,6 +254,35 @@ func _end_drag() -> void:
 ## slot, baru disembunyikan & slot ditandai terisi. Tidak ada suara/
 ## animasi "salah" buat keping yang tidak cocok (lihat spek bagian
 ## Feedback) — itu sudah ditangani di `_end_drag` (diam, pegas balik).
+## Flourish singkat saat keping pas nempel (plan §B.6) — sebelumnya cuma
+## tween posisi + SFX, slot yang baru terisi diam total, momen "cocok"
+## kurang terasa. Pop scale di slot + sparkle kecil (reuse `confetti_star.png`,
+## sama aset dengan `StarRewardOverlay`, bukan aset baru).
+func _animate_snap_flourish(slot_button: Control) -> void:
+	slot_button.pivot_offset = slot_button.size / 2.0
+	var tween := create_tween()
+	tween.tween_property(slot_button, "scale", Vector2(1.15, 1.15), 0.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(slot_button, "scale", Vector2.ONE, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+
+	var sparkle := CPUParticles2D.new()
+	add_child(sparkle)
+	sparkle.global_position = slot_button.global_position + slot_button.size / 2.0
+	sparkle.texture = load("res://core/assets/images/decor/confetti_star.png")
+	sparkle.amount = 8
+	sparkle.lifetime = 0.5
+	sparkle.one_shot = true
+	sparkle.explosiveness = 1.0
+	sparkle.direction = Vector2(0, -1)
+	sparkle.spread = 180
+	sparkle.gravity = Vector2.ZERO
+	sparkle.initial_velocity_min = 40
+	sparkle.initial_velocity_max = 90
+	sparkle.scale_amount_min = 0.08
+	sparkle.scale_amount_max = 0.15
+	sparkle.emitting = true
+	get_tree().create_timer(sparkle.lifetime + 0.1).timeout.connect(sparkle.queue_free)
+
+
 func _place_piece(id: String) -> void:
 	var entry: Dictionary = _piece_buttons[id]
 	var btn: Button = entry["button"]
@@ -268,6 +297,7 @@ func _place_piece(id: String) -> void:
 		_style_slot_filled(slot_button, entry["color"])
 		_set_button_shape_icon(slot_button, entry.get("shape_image", ""), "")
 		btn.visible = false
+		_animate_snap_flourish(slot_button)
 	)
 
 	SfxService.play(load("res://core/assets/audio/sfx_correct.wav"))

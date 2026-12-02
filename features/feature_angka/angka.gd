@@ -124,26 +124,60 @@ func _render_question() -> void:
 	var target := _current_target()
 	var has_heart_image := FileAccess.file_exists(HEART_IMAGE_PATH)
 	for i in range(target):
+		var heart: Control
 		if has_heart_image:
 			var heart_image := TextureRect.new()
 			heart_image.texture = load(HEART_IMAGE_PATH)
 			heart_image.custom_minimum_size = Vector2(48, 48)
 			heart_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			heart_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			_hearts_box.add_child(heart_image)
+			heart = heart_image
 		else:
-			var heart := Label.new()
-			heart.text = "♥"
-			heart.add_theme_font_size_override("font_size", 40)
-			heart.add_theme_color_override("font_color", AppColors.CORAL)
-			_hearts_box.add_child(heart)
+			var heart_label := Label.new()
+			heart_label.text = "♥"
+			heart_label.add_theme_font_size_override("font_size", 40)
+			heart_label.add_theme_color_override("font_color", AppColors.CORAL)
+			heart = heart_label
+		_hearts_box.add_child(heart)
+		# Update 2026-12-02 (lihat plan §B.1): hati SATU-SATU muncul berurutan
+		# (bukan sekaligus semua) — bantu anak ikut menghitung lewat motion.
+		_animate_pop_in(heart, i * 0.1)
 
 	for choice in _choices_for(target):
 		var button := BigRoundButton.new()
 		button.accent_color = AppColors.ACCENT_ANGKA
 		button.text = str(choice)
-		button.pressed.connect(_on_choice_pressed.bind(choice))
+		button.pivot_offset = button.custom_minimum_size / 2.0
+		button.pressed.connect(_on_choice_pressed.bind(choice, button))
 		_choices_box.add_child(button)
+
+
+## Shared helper animasi pop-in bertahap — dipakai hati (angka). `delay`
+## biar tiap elemen muncul berurutan, bukan sekaligus.
+func _animate_pop_in(node: Control, delay: float) -> void:
+	node.scale = Vector2.ZERO
+	node.pivot_offset = node.custom_minimum_size / 2.0
+	var tween := create_tween()
+	tween.tween_interval(delay)
+	tween.tween_property(node, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Pop kecil di tombol yang benar sebelum pindah soal — feedback visual,
+## sebelumnya langsung ganti soal tanpa jeda sama sekali (plan §B.1).
+func _animate_correct_feedback(button: Control) -> void:
+	var tween := create_tween()
+	tween.tween_property(button, "scale", Vector2(1.15, 1.15), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(button, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	await tween.finished
+
+
+## Shake horizontal kecil di tombol yang salah — sebelumnya cuma SFX,
+## tombolnya sendiri diam total (plan §B.1).
+func _animate_wrong_feedback(button: Control) -> void:
+	var original_x := button.position.x
+	var tween := create_tween()
+	for offset in [-8.0, 8.0, -6.0, 6.0, 0.0]:
+		tween.tween_property(button, "position:x", original_x + offset, 0.04)
 
 
 func _play_current_target_vo() -> void:
@@ -153,10 +187,11 @@ func _play_current_target_vo() -> void:
 		SfxService.play(load(path))
 
 
-func _on_choice_pressed(choice: int) -> void:
+func _on_choice_pressed(choice: int, button: Button) -> void:
 	if choice == _current_target():
 		SfxService.play(load("res://core/assets/audio/sfx_correct.wav"))
 		_correct_count += 1
+		await _animate_correct_feedback(button)
 		if _question_index + 1 >= _targets.size():
 			_show_reward()
 		else:
@@ -164,6 +199,7 @@ func _on_choice_pressed(choice: int) -> void:
 			_render_question()
 	else:
 		SfxService.play(load("res://core/assets/audio/sfx_try_again.wav"))
+		_animate_wrong_feedback(button)
 
 
 func _show_reward() -> void:

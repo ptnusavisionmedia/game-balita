@@ -1608,3 +1608,60 @@ bounce, mewarnai fill tween + indikator aktif — SUDAH ditambah duluan di entri
 puzzle snap flourish), §C.5 opsional (3 bentuk puzzle baru). "Plan Visual Besar" (board kayu,
 6 background unik per mini-game, iris-wipe transition) masih sepenuhnya terpisah & belum
 dikerjakan.
+
+## 2026-12-02 — Seluruh daftar animasi §B diimplementasikan (6 modul)
+
+**Konteks**: lanjutan `obsidian-vault/Plan Hapus Prototipe...` §B — semua modul sebelumnya
+statis/instan (ganti state langsung tanpa transisi), dicatat sebagai motion yang hilang waktu
+audit prototipe. Semua pakai `Tween` bawaan Godot (bukan AnimationPlayer/addon), pola yang
+sudah terbukti di `touch_and_listen.gd`/`modal_overlay` sebelumnya.
+
+**`feature_angka` (§B.1)** `features/feature_angka/angka.gd`:
+- Hati sekarang muncul SATU-SATU berurutan (`_animate_pop_in`, delay `i * 0.1`s, scale 0→1
+  `TRANS_BACK`), bukan sekaligus semua — bantu anak ikut menghitung lewat motion.
+- Tombol benar: pop kecil (`_animate_correct_feedback`, scale 1→1.15→1) sebelum pindah soal —
+  `_on_choice_pressed` sekarang `await` tween-nya dulu, baru lanjut.
+- Tombol salah: shake horizontal kecil (`_animate_wrong_feedback`, 5 langkah offset `position:x`).
+
+**`feature_warna` (§B.2)** `features/feature_warna/warna.gd`:
+- `_reference_circle` scale-in bounce (`_animate_scale_in`) tiap soal baru, bukan ganti warna
+  instan.
+- Tombol benar: pop sama pola `feature_angka` (`_animate_correct_feedback`).
+
+**`feature_hewan` (§B.3)** `features/feature_hewan/hewan.gd`:
+- Mode Bareng Orang Tua: `_render_guided_current(true)` sekarang crossfade (`modulate:a` 0→1)
+  + scale-in kecil (`_animate_reveal`) pas gambar jawaban muncul — sebelumnya swap `.visible`
+  instan antara "？" dan jawaban.
+- Mode Mandiri: pop di tombol benar, sama pola 2 modul di atas.
+
+**`feature_musik` (§B.4)** `features/feature_musik/musik.gd`:
+- `_on_note_pressed`: bilah yang ditekan goyang + flash singkat (`_animate_bar_bounce`, scale
+  1→1.15→1 `TRANS_ELASTIC` + `modulate` brightness flash 1.3x lalu balik). Ini modul paling
+  "diam" sebelumnya (SFX keluar, visual nol total) — sekarang terasa seperti dipukul/digetar.
+  **Catatan desain**: flash modulate di SELURUH `BigRoundButton` (bukan cuma child background
+  seperti pola `accent_color`) — aman karena ini BRIGHTNESS multiply (×1.3 lalu kembali ×1.0,
+  tidak mengganti hue), beda dari kasus `accent_color` yang assign warna SPESIFIK yang bisa
+  salah-informasi kalau kena icon/teks.
+
+**`feature_mewarnai` (§B.5, sisa)** `features/feature_mewarnai/mewarnai.gd`:
+- `_on_area_pressed`: `_animate_area_fill` — tween `modulate` (0.18s) + pop scale kecil, ganti
+  assignment instan. Indikator warna aktif di palette sudah ditambah di entri `color_blob_frame.png`
+  sebelumnya.
+
+**`feature_puzzle` (§B.6)** `features/feature_puzzle/puzzle.gd`:
+- `_place_piece`: setelah slot ditandai terisi, `_animate_snap_flourish` — pop scale di slot
+  (`TRANS_BACK`) + sparkle kecil `CPUParticles2D` (reuse `confetti_star.png`, BUKAN aset baru,
+  `amount=8`, one-shot, auto `queue_free()` lewat timer) di posisi slot. Sebelumnya cuma tween
+  posisi + SFX, momen "cocok" kurang terasa.
+
+**Diverifikasi**: `godot --headless --import`, lalu headless-run SEMUA 6 scene
+(`Angka/Warna/Hewan/Musik/Mewarnai/Puzzle.tscn`) — 5 bersih; `Hewan.tscn` tetap melaporkan 1
+leaked AudioStreamWAV yang SAMA/pre-existing (dicatat berkali-kali di entri sebelumnya, bukan
+dari perubahan animasi ini). Mode "Bareng Orang Tua" `feature_hewan` (jalur `GameFlow.guided_mode
+== true`) TIDAK ikut tercover headless-run tunggal ini (perlu set state sebelum load scene, di
+luar jangkauan CLI `--quit-after`) — perlu dicoba visual/interaktif oleh siapa pun yang pegang
+device untuk konfirmasi crossfade-nya kelihatan benar.
+
+**Sisa dari plan**: §C.5 opsional (3 bentuk puzzle baru — bintang/hati/hexagon), dan seluruh
+"Plan Visual Besar" (board kayu scrollable GameModes, 6 background unik per mini-game,
+iris-wipe transition) — kedua-duanya masih sepenuhnya belum dikerjakan.

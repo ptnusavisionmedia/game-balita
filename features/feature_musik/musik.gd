@@ -67,7 +67,8 @@ func _ready() -> void:
 			button.add_theme_constant_override("icon_max_width", 84)
 		else:
 			button.text = "♪"
-		button.pressed.connect(_on_note_pressed.bind(i))
+		button.pivot_offset = button.custom_minimum_size / 2.0
+		button.pressed.connect(_on_note_pressed.bind(i, button))
 		notes_box.add_child(button)
 
 	_add_home_button()
@@ -102,11 +103,24 @@ func _apply_home_icon(button: Button) -> void:
 		button.text = "🏠"
 
 
+## Goyang + flash singkat saat bilah ditekan (plan §B.4) — sebelumnya
+## modul ini "paling diam" dari semua: nada keluar tapi bilahnya diam
+## total, tidak terasa seperti alat musik yang dipukul/digetar.
+## `TRANS_ELASTIC` biar kesannya getar, bukan sekadar pop halus biasa.
+func _animate_bar_bounce(button: Control) -> void:
+	var tween := create_tween()
+	tween.tween_property(button, "scale", Vector2(1.15, 1.15), 0.08).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(button, "modulate", Color(1.3, 1.3, 1.3, 1.0), 0.08)
+	tween.tween_property(button, "scale", Vector2.ONE, 0.15).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(button, "modulate", Color.WHITE, 0.15)
+
+
 ## Tidak ada "benar/salah" di sini — tap mana pun selalu valid, cuma
 ## keluar nada + animasi. Lihat obsidian-vault/Specs/feature_musik.md.
-func _on_note_pressed(note_index: int) -> void:
+func _on_note_pressed(note_index: int, button: Control) -> void:
 	var path: String = _NOTE_SOUNDS[note_index]
 	SfxService.play(load(path) if FileAccess.file_exists(path) else null)
+	_animate_bar_bounce(button)
 	_tap_count += 1
 	if _tap_count >= TOTAL_TAPS_TO_FINISH:
 		_show_reward()
