@@ -254,10 +254,13 @@ func _make_module_tile(game: Dictionary) -> Button:
 	tile_box.add_theme_constant_override("separation", 14)
 	button.add_child(tile_box)
 
-	var icon := ModuleIcon.new()
-	icon.kind = game["kind"]
+	var icon := TextureRect.new()
+	icon.texture = load(_module_icon_path_for(game["kind"]))
 	icon.custom_minimum_size = Vector2(96, 96)
+	icon.ignore_texture_size = true
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tile_box.add_child(icon)
 
 	var label_chip := PanelContainer.new()
@@ -293,6 +296,14 @@ static func _accent_for(kind: String) -> Color:
 		"mewarnai": return AppColors.ACCENT_MEWARNAI
 		"puzzle": return AppColors.ACCENT_PUZZLE
 		_: return AppColors.SUNSHINE
+
+
+## Update 2026-12-02 (lihat obsidian-vault/Plan Hapus Prototipe - Aset &
+## Animasi per Mini-Game.md §A.1/§C.1): pengganti `ModuleIcon` (class
+## `_draw()` manual yang dihapus total — lihat Decisions Log) — 6 ikon
+## ilustrasi asli dari ChatGPT, 1 file per kind.
+static func _module_icon_path_for(kind: String) -> String:
+	return "res://core/assets/images/gui/module_icon_%s.png" % kind
 
 
 ## Update 2026-11-28 (dilaporkan user: "tombol function malah mengeser

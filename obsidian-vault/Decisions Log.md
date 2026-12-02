@@ -1465,3 +1465,32 @@ yang penggantinya (mask art) SUDAH terpasang duluan.
 **Diverifikasi**: `godot --headless --path . features/feature_mewarnai/Mewarnai.tscn
 --quit-after 1` — lolos tanpa error/warning baru. Grep `_uses_mask_art|_make_rect_area_button|
 _set_rect_button_color` di file itu — 0 hasil, bersih.
+
+## 2026-12-02 — 6 ikon modul asli (ChatGPT) gantikan total `ModuleIcon` (`_draw` manual)
+
+**Konteks**: lanjutan `obsidian-vault/Plan Hapus Prototipe - Aset & Animasi per Mini-Game.md`
+§A.1/§C.1 — item PALING KENTARA dari semua "kode gambar prototipe" (dipakai di 6 kartu modul
+grid "Main Sendiri", `game_modes.gd::_make_module_tile`).
+
+**Yang dihapus**: `core/scripts/module_icon.gd` (+ `.gd.uid`) — seluruh `class_name ModuleIcon`
+dan fungsi `_draw()`/`_draw_angka`/`_draw_warna`/`_draw_hewan`/`_draw_musik`/`_draw_mewarnai`/
+`_draw_puzzle` (draw_circle/draw_rect manual), DIHAPUS TOTAL, bukan dikomentari.
+
+**Yang ditambah**: 6 aset baru `core/assets/images/gui/module_icon_{angka,warna,hewan,musik,
+mewarnai,puzzle}.png` — digenerate via ChatGPT (pipeline sama sesi-sesi sebelumnya: fresh
+conversation per aset, gaya "flat children's sticker, cel-shading, outline coklat tebal, rim
+emas/krem" biar konsisten sama `play_button.png`/`badge_neutral.png`), didownload via trik
+`fetch()` blob-URL + elemen `<a download>` lewat `javascript_tool` (lebih reliable daripada
+klik tombol download UI ChatGPT — ternyata itu JUGA jalan, cuma Chrome profil ini
+dikonfigurasi `default_directory` ke `Downloads\Image`, bukan `Downloads` langsung, sempat
+bikin salah kira "tidak kedownload" — dicatat di sini biar sesi berikutnya tidak bingung lagi).
+
+**`scenes/game_modes.gd`**: `_make_module_tile()` — `ModuleIcon.new()` diganti `TextureRect`
+biasa + fungsi baru `_module_icon_path_for(kind)` (pola sama `_accent_for`), load
+`res://core/assets/images/gui/module_icon_<kind>.png`.
+
+**Diverifikasi**: `godot --headless --import` — 6 aset ter-import bersih. `godot --headless
+--path . scenes/GameModes.tscn --quit-after 1` — lolos tanpa error/warning baru.
+
+**Belum disentuh** (urutan selanjutnya di plan): §A.2 `BigRoundButton` (lingkaran flat di 4
+modul kuis), §A.3/4 `color_blob_frame.png` (warna + mewarnai), §A.7 confetti texture.
