@@ -1494,3 +1494,38 @@ biasa + fungsi baru `_module_icon_path_for(kind)` (pola sama `_accent_for`), loa
 
 **Belum disentuh** (urutan selanjutnya di plan): §A.2 `BigRoundButton` (lingkaran flat di 4
 modul kuis), §A.3/4 `color_blob_frame.png` (warna + mewarnai), §A.7 confetti texture.
+
+## 2026-12-02 — `BigRoundButton` ganti lingkaran flat → ilustrasi asli, TANPA tint whole-button
+
+**Konteks**: lanjutan `obsidian-vault/Plan Hapus Prototipe...` §A.2/§C.2 — `BigRoundButton`
+dipakai di 4 modul kuis sekaligus (angka/warna/hewan/musik), prioritas tinggi karena paling
+banyak dipakai dari semua "circle polos".
+
+**Aset baru**: `core/assets/images/gui/button_circle_action.png` — lingkaran sticker gold-rim
+gaya sama `badge_neutral.png`/`play_button.png`, generate ChatGPT bersih (tidak kena bug
+hole/halo sesi-sesi sebelumnya), area tengah sengaja polos krem buat diisi icon/teks.
+
+**Keputusan desain PENTING — kenapa TIDAK pakai `modulate` di node Button itu sendiri** (beda
+dari pola badge `game_modes.gd`): `modulate`/`self_modulate` pada `Button` ikut mewarnai
+icon/teks yang digambar Button itu sendiri, bukan cuma stylebox background-nya (icon/teks
+Button digambar oleh node yang sama, bukan child terpisah). Di `feature_warna` & `feature_musik`,
+warna pada tombol ITU SENDIRI adalah konten game (warna buah asli yang harus dicocokkan, warna
+nada) — kalau ikut ter-tint, anak akan melihat warna yang salah/bergeser dari warna acuan
+aslinya. **Fix**: `core/scripts/big_round_button.gd` sekarang pasang `flat = true` (matikan
+stylebox default Button) + child `TextureRect` TERPISAH (`z_index = -1`, `z_as_relative = true`)
+yang menampilkan `button_circle_action.png` dengan `modulate = accent_color` — modulate HANYA
+kena child itu, digambar DI BELAKANG icon/teks Button yang tetap warna asli di depan.
+
+**API publik `BigRoundButton` TIDAK berubah** (`.accent_color`, `.icon`, `.text`,
+`.expand_icon`, `.icon_alignment`, `.add_theme_constant_override(...)`, `.pressed.connect(...)`)
+— class tetap `extends Button`, jadi 4 modul pemanggil (`feature_angka/warna/hewan/musik`)
+TIDAK perlu diubah sama sekali.
+
+**Diverifikasi**: `godot --headless --import`, lalu headless-run ke-4 scene
+(`Angka/Warna/Hewan/Musik.tscn`) — 3 bersih; `Hewan.tscn` melaporkan 1 leaked AudioStreamWAV
+(SFX hewan belum selesai diputar saat engine dipaksa quit) — dicek dengan `--verbose`, ini
+bug SFX pre-existing tidak terkait perubahan tombol (leak-nya AudioStreamPlaybackWAV, bukan
+apa pun yang disentuh commit ini), tidak diperbaiki di sini (di luar scope).
+
+**Belum disentuh**: §A.3/4 `color_blob_frame.png` (reference-color warna + palette mewarnai),
+§A.7 confetti texture.

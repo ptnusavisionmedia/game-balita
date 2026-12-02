@@ -4,6 +4,24 @@ class_name BigRoundButton
 ## — dinaikkan dari 88px 2026-11-21, mengikuti rekomendasi riset
 ## kompetitor di obsidian-vault/Referensi-LucasAndFriends.md).
 ## Dipakai semua mini-game supaya konsisten.
+##
+## Update 2026-12-02 (lihat obsidian-vault/Plan Hapus Prototipe - Aset &
+## Animasi per Mini-Game.md §A.2/§C.2): lingkaran `StyleBoxFlat` polos
+## (`set_corner_radius_all(999)`) DIHAPUS — diganti ilustrasi asli
+## `button_circle_action.png` (sticker gold-rim, gaya sama
+## `badge_neutral.png`).
+##
+## TIDAK pakai `modulate` di SELF (beda dari badge kartu mode
+## `game_modes.gd`): `modulate`/`self_modulate` Button ikut mewarnai
+## icon/teks yang digambar Button itu sendiri (bukan cuma stylebox-nya),
+## dan warna di tombol ini SERING bagian dari KONTEN game, bukan dekorasi
+## — `feature_warna` menampilkan warna buah asli yang harus dicocokkan,
+## `feature_musik` menampilkan warna nada; tertinting salah = anak
+## dikasih info warna yang salah. Jadi tekstur background dipasang
+## sebagai child `TextureRect` TERPISAH dengan `z_index = -1` (+
+## `z_as_relative`) supaya digambar DI BELAKANG icon/teks Button sendiri
+## — modulate HANYA kena child itu, icon/teks Button tetap warna asli.
+const BUTTON_TEXTURE_PATH := "res://core/assets/images/gui/button_circle_action.png"
 
 @export var accent_color: Color = AppColors.SUNSHINE
 
@@ -21,10 +39,16 @@ func _ready() -> void:
 	vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
 	alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-	var style := StyleBoxFlat.new()
-	style.bg_color = accent_color
-	style.set_corner_radius_all(999)
-	add_theme_stylebox_override("normal", style)
-	add_theme_stylebox_override("hover", style)
-	add_theme_stylebox_override("pressed", style)
-	add_theme_stylebox_override("focus", style)
+	flat = true  # hilangkan stylebox default Button — background datang dari _bg di bawah
+
+	var bg := TextureRect.new()
+	bg.texture = load(BUTTON_TEXTURE_PATH)
+	bg.modulate = accent_color
+	bg.anchor_right = 1.0
+	bg.anchor_bottom = 1.0
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_SCALE
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bg.z_index = -1
+	bg.z_as_relative = true
+	add_child(bg)
