@@ -12,7 +12,7 @@ var _targets: Array = []
 var _question_index: int = 0
 var _correct_count: int = 0
 
-var _reference_circle: ColorRect
+var _reference_circle: TextureRect
 var _reference_label: Label
 var _choices_box: HBoxContainer
 
@@ -48,8 +48,16 @@ func _ready() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(title)
 
-	_reference_circle = ColorRect.new()
+	# Update 2026-12-02 (lihat obsidian-vault/Plan Hapus Prototipe - Aset &
+	# Animasi per Mini-Game.md §A.3/§C.3): ColorRect kotak polos (tidak
+	# bulat sama sekali) DIHAPUS — diganti ilustrasi asli
+	# `color_blob_frame.png` (paint-blob, isi putih solid dibanding
+	# `modulate` dengan warna target).
+	_reference_circle = TextureRect.new()
+	_reference_circle.texture = load("res://core/assets/images/gui/color_blob_frame.png")
 	_reference_circle.custom_minimum_size = Vector2(96, 96)
+	_reference_circle.ignore_texture_size = true
+	_reference_circle.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	# SHRINK_CENTER — tanpa ini VBoxContainer men-stretch ke lebar penuh
 	# layar (bug yang sama dilaporkan user di scenes/home.gd 2026-11-21).
 	_reference_circle.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -123,7 +131,7 @@ func _choice_indices_for(target_index: int) -> Array:
 
 func _render_question() -> void:
 	var target: Dictionary = _current_target()
-	_reference_circle.color = Color(target.get("color_hex", "#FFFFFF"))
+	_reference_circle.modulate = Color(target.get("color_hex", "#FFFFFF"))
 	_reference_label.text = target.get("name", "?")
 
 	for child in _choices_box.get_children():

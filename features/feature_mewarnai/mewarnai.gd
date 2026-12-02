@@ -30,6 +30,8 @@ var _areas: Array = []
 var _filled_ids: Dictionary = {}
 var _active_color: Color
 var _area_buttons: Dictionary = {}
+var _palette_swatches: Dictionary = {}
+var _active_swatch_index: int = 0
 
 
 func _ready() -> void:
@@ -91,8 +93,11 @@ func _ready() -> void:
 	palette_box.add_theme_constant_override("separation", 12)
 	vbox.add_child(palette_box)
 
-	for color in _palette:
-		palette_box.add_child(_make_palette_swatch(color))
+	for i in range(_palette.size()):
+		var swatch := _make_palette_swatch(_palette[i], i)
+		palette_box.add_child(swatch)
+		_palette_swatches[i] = swatch
+	_set_active_swatch(0)
 
 	_add_home_button()
 
@@ -128,16 +133,41 @@ func _make_click_mask(texture: Texture2D) -> BitMap:
 	return bitmap
 
 
-func _make_palette_swatch(color: Color) -> Button:
+## Update 2026-12-02 (lihat obsidian-vault/Plan Hapus Prototipe - Aset &
+## Animasi per Mini-Game.md §A.4/§C.3): `StyleBoxFlat` lingkaran polos
+## DIHAPUS — diganti ilustrasi asli `color_blob_frame.png` (sama dengan
+## `feature_warna`), warna dipasang lewat `modulate`. Swatch ini TIDAK
+## punya icon/teks terpisah (bentuknya SENDIRI adalah konten warna), jadi
+## aman pakai `modulate` langsung di Button tanpa risiko ikut mewarnai
+## elemen lain (beda kasus dari `BigRoundButton`).
+func _make_palette_swatch(color: Color, index: int) -> Button:
 	var swatch := Button.new()
 	swatch.custom_minimum_size = Vector2(64, 64)
-	var style := StyleBoxFlat.new()
-	style.bg_color = color
-	style.set_corner_radius_all(999)
-	for state in ["normal", "hover", "pressed", "focus"]:
-		swatch.add_theme_stylebox_override(state, style)
-	swatch.pressed.connect(func(): _active_color = color)
+	swatch.pivot_offset = Vector2(32, 32)
+	swatch.flat = true
+	swatch.icon = load("res://core/assets/images/gui/color_blob_frame.png")
+	swatch.expand_icon = true
+	swatch.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	swatch.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
+	swatch.add_theme_constant_override("icon_max_width", 64)
+	swatch.modulate = color
+	swatch.pressed.connect(_on_palette_pressed.bind(index))
 	return swatch
+
+
+## Fix bug UX 2026-12-02 (lihat plan §B.5): sebelumnya TIDAK ada indikasi
+## sama sekali warna mana yang sedang aktif dipakai — anak harus menebak.
+## Swatch aktif diperbesar (`scale`) supaya kelihatan jelas yang dipilih.
+func _set_active_swatch(index: int) -> void:
+	_active_swatch_index = index
+	_active_color = _palette[index]
+	for i in _palette_swatches:
+		var swatch: Button = _palette_swatches[i]
+		swatch.scale = Vector2(1.2, 1.2) if i == index else Vector2(1.0, 1.0)
+
+
+func _on_palette_pressed(index: int) -> void:
+	_set_active_swatch(index)
 
 
 ## Tidak ada "benar/salah" — tap area mana pun, warna apa pun, selalu

@@ -1529,3 +1529,46 @@ apa pun yang disentuh commit ini), tidak diperbaiki di sini (di luar scope).
 
 **Belum disentuh**: §A.3/4 `color_blob_frame.png` (reference-color warna + palette mewarnai),
 §A.7 confetti texture.
+
+## 2026-12-02 — `color_blob_frame.png` selesai: ganti reference-circle warna + palette swatch mewarnai
+
+**Konteks**: lanjutan `obsidian-vault/Plan Hapus Prototipe...` §A.3/§A.4/§C.3.
+
+**Aset baru**: `core/assets/images/gui/color_blob_frame.png` — paint-blob/teardrop shape (bukan
+lingkaran polos), isi putih SOLID opaque, outline coklat tebal + rim emas, highlight dot kecil,
+800x800 transparent PNG. **Gotcha generate kali ini**: ChatGPT (skill imagegen) berkali-kali
+menghasilkan versi dengan lubang transparan di tengah (background removal/alpha-matting salah
+mengira area putih besar sebagai background, bukan isi) — kelihatan jelas kalau dicek lewat
+Read tool (render di atas putih/transparan, bukan cuma percaya thumbnail chat yang bg gelap).
+Butuh koreksi eksplisit ("center masih transparan, bukan solid") + approval eksplisit untuk
+ChatGPT pindah ke "direct PNG repair" (edit pixel langsung alih-alih regenerate dari prompt)
+sebelum akhirnya dapat hasil opaque bersih. **Juga**: hasil akhir yang benar ada di attachment
+chat (`paint_blob_solid_800.png`, didownload lewat klik lightbox + tombol download bawaan),
+BUKAN di `<img>` blob terakhir di DOM — trik `javascript_tool` grab-last-blob-src yang dipakai
+sesi sebelumnya sempat menangkap thumbnail PREVIEW lama (versi berlubang) karena ada banyak
+`<img>` thumbnail kandidat di sidebar "Output" yang sama-sama blob: URL. Kalau ada beberapa
+kandidat/revisi di satu thread, klik attachment final dulu baru download dari situ, jangan
+asal ambil blob terakhir di halaman.
+
+**Wiring**:
+- `features/feature_warna/warna.gd`: `_reference_circle` berubah dari `ColorRect` (kotak,
+  tidak bulat sama sekali) jadi `TextureRect` pakai `color_blob_frame.png`, warna target
+  dipasang lewat `.modulate` (ganti `.color`). Tidak perlu pola z-index terpisah seperti
+  `BigRoundButton` — node ini TIDAK punya icon/teks lain yang perlu dihindari ikut ter-tint,
+  bentuknya sendiri sepenuhnya konten warna.
+- `features/feature_mewarnai/mewarnai.gd`: `_make_palette_swatch()` — `StyleBoxFlat` lingkaran
+  polos diganti `Button` dengan `icon = color_blob_frame.png` + `modulate = color` (alasan sama
+  di atas: swatch tidak punya icon/teks terpisah, aman modulate langsung).
+- **Sekaligus fix bug UX** (dicatat plan §B.5, belum pernah diminta eksplisit tapi scope-nya
+  pas di titik yang sama): sebelumnya TIDAK ADA indikasi visual warna mana yang sedang aktif
+  dipilih di palet mewarnai — anak harus menebak. Ditambah `_set_active_swatch()`/
+  `_on_palette_pressed()`: swatch aktif di-`scale` 1.2x, yang lain normal. State disimpan di
+  `_palette_swatches: Dictionary` (index → Button) + `_active_swatch_index`.
+
+**Diverifikasi**: `godot --headless --import`, lalu headless-run `Warna.tscn` & `Mewarnai.tscn`
+— keduanya bersih, tanpa error/warning baru.
+
+**Belum disentuh**: §A.7 confetti texture, seluruh daftar animasi §B (hearts sequential,
+feedback bounce, reference-circle scale-in, hewan crossfade, musik bar bounce, mewarnai fill
+tween, puzzle snap flourish), dan "Plan Visual Besar" (board kayu, 6 background unik, iris-wipe
+transition) — masih sepenuhnya belum dikerjakan.
