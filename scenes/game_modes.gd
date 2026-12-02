@@ -76,16 +76,22 @@ func _ready() -> void:
 	# Home & Settings juga — lihat scenes/home.gd, scenes/settings.gd.
 	outer.add_child(UIStyle.make_title_chip("Mode Permainan"))
 
-	var stage := UIStyle.make_stage_panel()
-	outer.add_child(stage)
-
+	# Update 2026-12-02 (atas permintaan user: "jangan polos", lihat
+	# obsidian-vault/Plan Visual Besar - Board, BG Modul, Transisi.md §1):
+	# `make_stage_panel()` flat diganti "papan kayu" (bingkai 9-slice +
+	# tekstur kayu tile) via `make_wood_board` — dibungkus `ScrollContainer`
+	# supaya kalau suatu saat jumlah mode/kartu bertambah tidak muat 1
+	# layar lagi, papan otomatis bisa discroll, bukan overflow diam-diam.
+	#
 	# Update 2026-11-26 (atas permintaan user): 4 kartu BERJAJAR HORIZONTAL
 	# (flashcard, bukan ditumpuk vertikal) — badge di atas, judul+deskripsi
 	# di bawah, supaya pas dibaca sebagai "4 pilihan sejajar", bukan daftar.
 	var cards_row := HBoxContainer.new()
 	cards_row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	cards_row.add_theme_constant_override("separation", 20)
-	stage.add_child(cards_row)
+
+	var board := UIStyle.make_wood_board(cards_row)
+	outer.add_child(board)
 
 	cards_row.add_child(_make_mode_card(
 		"res://core/assets/images/gui/card_yellow.png",

@@ -1791,3 +1791,45 @@ secara bersamaan — dihentikan supaya tidak mengganggu, bukan diabaikan) — me
 `feature_angka` yang sudah terbukti visual (`custom_texture_path` sama persis, cuma beda nilai
 string), jadi risiko rendah, tapi tetap dicatat sebagai belum-diverifikasi-visual, bukan diklaim
 selesai 100%.
+
+## 2026-12-02 — Papan kayu GameModes bisa discroll (eksekusi §1 "Plan Visual Besar")
+
+**Konteks**: lanjutan §1 plan yang sama. `GameModes` sebelumnya pakai `UIStyle.make_stage_panel()`
+— `PanelContainer` *flat* `StyleBoxFlat` (cream + border tipis), tidak ada tekstur, tidak bisa
+discroll. User pilih gaya **kayu** (bukan kertas §1.4) sesuai rekomendasi plan.
+
+**Aset**: 2 file baru via ChatGPT di `core/assets/images/gui/`:
+- `board_wood_frame.png` — bingkai 9-slice (diminta 1024x1024, hasil aktual **1254x1254**, pola
+  oversize yang sama seperti aset-aset sebelumnya sesi ini). ChatGPT sendiri sempat melaporkan
+  "residual pixels along transparent edges" di respons generasinya — **dicek manual lewat
+  PowerShell `System.Drawing`** (bukan diterima mentah-mentah): scan grid di area tengah 18%-82%
+  kanvas, HASIL: 0 pixel non-transparan ditemukan, interior benar-benar bersih. "Halo" cokelat
+  yang sempat kelihatan di lightbox ChatGPT ternyata cuma efek compositing UI dark-mode ChatGPT
+  sendiri (glow di belakang elemen transparan), bukan baked ke file PNG asli. Juga diukur tebal
+  bingkai asli secara presisi (scan pixel dari tepi kiri sampai alpha jatuh ke 0 di baris tengah):
+  bingkai mulai x=16, interior transparan mulai x=117 → tebal ~101px dari total 1254px kanvas.
+- `board_wood_fill.png` — tekstur urat kayu tileable (diminta 512x512, hasil 1254x1254 — tidak
+  masalah untuk `STRETCH_TILE`, cuma tile sedikit lebih jarang/detail, tidak perlu resize).
+
+**Implementasi**: `UIStyle.make_wood_board(content)` baru (`core/scripts/ui_style.gd`) —
+`PanelContainer` shadow transparan (StyleBoxFlat shadow_size, pola sama `make_title_chip`) +
+`TextureRect` fill (`STRETCH_TILE`) + `NinePatchRect` frame (`patch_margin_* = 95`, SEDIKIT lebih
+kecil dari tebal asli 101px terukur — supaya area "stretch" 9-slice tidak pernah menyenggol lubang
+transparan) + `ScrollContainer` vertikal (`horizontal_scroll_mode = DISABLED`) berisi
+`MarginContainer` (jarak 40px dari tepi bingkai) membungkus `content`. `make_stage_panel()` lama
+TIDAK dihapus — tetap dipakai Home/Settings (konteks beda: GameModes = "mainan fisik di atas
+meja", Home/Settings = chrome UI biasa). `scenes/game_modes.gd`: `stage.add_child(cards_row)`
+diganti `UIStyle.make_wood_board(cards_row)`, `cards_row` sekarang dibuat duluan baru dibungkus
+board (bukan sebaliknya) karena `make_wood_board` butuh `content` sebagai parameter, bukan child
+yang ditambah belakangan.
+
+**Diverifikasi**: `godot --headless --path . --import` — 2 aset baru lolos re-import tanpa error.
+`godot --headless --path . scenes/GameModes.tscn --quit-after 1` — lolos TANPA warning sama
+sekali (lebih bersih dari `feature_hewan` yang punya warning pre-existing tidak terkait). Visual
+langsung di Godot TIDAK sempat dilakukan sesi ini — 2x percobaan fokus window gagal karena user
+sedang aktif chat di Discord di layar yang sama (window fokus kalah rebutan, bukan bug di kode) —
+dihentikan supaya tidak mengganggu, konsisten dengan keputusan yang sama untuk `feature_hewan` di
+entri sebelumnya. Patch margin NinePatchRect (95px) dihitung dari pengukuran pixel presisi
+(bukan ditebak dari deskripsi prompt 1024px yang ternyata meleset dari hasil aktual 1254px), jadi
+risiko salah-crop rendah meski belum dicek visual langsung — tetap dicatat sebagai
+belum-diverifikasi-visual, bukan diklaim selesai 100%.

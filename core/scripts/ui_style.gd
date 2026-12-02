@@ -182,3 +182,85 @@ static func apply_playful_title(label: Label, accent_color: Color) -> void:
 	label.add_theme_color_override("font_shadow_color", Color(accent_color.r, accent_color.g, accent_color.b, 0.55))
 	label.add_theme_constant_override("shadow_offset_x", 0)
 	label.add_theme_constant_override("shadow_offset_y", 4)
+
+
+## Update 2026-12-02 (lihat obsidian-vault/Plan Visual Besar - Board, BG
+## Modul, Transisi.md §1): pengganti `make_stage_panel()` KHUSUS untuk
+## GameModes — "papan kayu" fisik (bingkai 9-slice + tekstur urat kayu
+## tile), bukan `StyleBoxFlat` rata. `make_stage_panel()` TETAP dipakai
+## Home/Settings (tidak dihapus) — papan kayu ini sengaja TIDAK dipakai
+## ulang di situ karena konteksnya beda (GameModes = "mainan fisik di
+## atas meja", Home/Settings = chrome UI biasa).
+##
+## `content` (biasanya `cards_row`) ditaruh di dalam `ScrollContainer`
+## vertikal (horizontal DIMATIKAN — papan ini untuk daftar mode yang
+## bisa bertambah ke BAWAH, bukan ke samping) supaya kalau suatu saat
+## mode/kartu bertambah lebih dari muat 1 layar, papan otomatis bisa
+## discroll — bukan dipotong/overflow diam-diam. `BOARD_MARGIN` kasih
+## jarak dari tepi bingkai kayu ke konten, biar tidak nempel langsung ke
+## gambar bingkai.
+const BOARD_FRAME_PATH := "res://core/assets/images/gui/board_wood_frame.png"
+const BOARD_FILL_PATH := "res://core/assets/images/gui/board_wood_fill.png"
+const BOARD_SIZE := Vector2(1280.0, 420.0)
+const BOARD_MARGIN := 40.0
+## Diukur langsung dari aset yang digenerate (1254x1254, tebal bingkai
+## ~101px di tengah tepi) — lihat Decisions Log 2026-12-02. Sengaja
+## SEDIKIT lebih kecil (95) daripada tebal asli supaya area "stretch"
+## 9-slice (di luar margin ini) selalu jatuh di tekstur kayu solid,
+## tidak pernah menyenggol lubang transparan di tengah.
+const BOARD_FRAME_PATCH_MARGIN := 95
+
+static func make_wood_board(content: Control) -> Control:
+	var board := Control.new()
+	board.custom_minimum_size = BOARD_SIZE
+	board.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+
+	# Shadow "papan digantung" lewat StyleBoxFlat transparan (bukan aset
+	# baru) — pola sama `shadow_size` di `make_title_chip`.
+	var shadow_panel := PanelContainer.new()
+	shadow_panel.anchor_right = 1.0
+	shadow_panel.anchor_bottom = 1.0
+	shadow_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var shadow_style := StyleBoxFlat.new()
+	shadow_style.bg_color = Color(0, 0, 0, 0)
+	shadow_style.set_corner_radius_all(40)
+	shadow_style.shadow_size = 18
+	shadow_style.shadow_color = Color(0, 0, 0, 0.25)
+	shadow_style.shadow_offset = Vector2(0, 8)
+	shadow_panel.add_theme_stylebox_override("panel", shadow_style)
+	board.add_child(shadow_panel)
+
+	if FileAccess.file_exists(BOARD_FILL_PATH):
+		var fill := TextureRect.new()
+		fill.texture = load(BOARD_FILL_PATH)
+		fill.anchor_right = 1.0
+		fill.anchor_bottom = 1.0
+		fill.stretch_mode = TextureRect.STRETCH_TILE
+		fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		board.add_child(fill)
+
+	if FileAccess.file_exists(BOARD_FRAME_PATH):
+		var frame := NinePatchRect.new()
+		frame.texture = load(BOARD_FRAME_PATH)
+		frame.anchor_right = 1.0
+		frame.anchor_bottom = 1.0
+		frame.patch_margin_left = BOARD_FRAME_PATCH_MARGIN
+		frame.patch_margin_right = BOARD_FRAME_PATCH_MARGIN
+		frame.patch_margin_top = BOARD_FRAME_PATCH_MARGIN
+		frame.patch_margin_bottom = BOARD_FRAME_PATCH_MARGIN
+		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		board.add_child(frame)
+
+	var scroll := ScrollContainer.new()
+	scroll.anchor_right = 1.0
+	scroll.anchor_bottom = 1.0
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	board.add_child(scroll)
+
+	var margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_%s" % side, BOARD_MARGIN)
+	scroll.add_child(margin)
+	margin.add_child(content)
+
+	return board
