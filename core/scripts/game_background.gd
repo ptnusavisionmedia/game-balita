@@ -16,6 +16,19 @@ class_name GameBackground
 
 const BACKGROUND_TEXTURE := preload("res://core/assets/images/home_background.png")
 
+## Update 2026-12-02 (lihat obsidian-vault/Plan Visual Besar - Board, BG
+## Modul, Transisi.md §2): tiap mini-game sekarang punya ilustrasi
+## background SENDIRI (bukan `home_background.png` generik yang sama di
+## semua layar) — biar background juga jadi isyarat "saya lagi main
+## modul yang mana", bukan cuma warna `tint_color`. Set
+## `custom_texture_path` SEBELUM `add_child(GameBackground.new())` di
+## tiap `feature_*`. Sengaja `String` (bukan `Texture2D` langsung) +
+## `FileAccess.file_exists` check di `_ready`, supaya modul yang BELUM
+## sempat dapat aset barunya tetap aman jatuh balik ke `home_background.png`
+## (pola fallback yang sama dipakai `_apply_home_icon` dkk), bukan crash
+## `load()` null.
+@export var custom_texture_path: String = ""
+
 ## Update 2026-11-28 (hasil riset komposisi warna, lihat obsidian-vault/
 ## Decisions Log.md): referensi game anak yang "enak dipandang" selalu
 ## mewarnai BACKGROUND sesuai tema/kategori yang sedang dibuka, bukan 1
@@ -75,7 +88,10 @@ func _ready() -> void:
 	z_index = -100
 
 	var texture_rect := TextureRect.new()
-	texture_rect.texture = BACKGROUND_TEXTURE
+	if custom_texture_path != "" and FileAccess.file_exists(custom_texture_path):
+		texture_rect.texture = load(custom_texture_path)
+	else:
+		texture_rect.texture = BACKGROUND_TEXTURE
 	texture_rect.anchor_right = 1.0
 	texture_rect.anchor_bottom = 1.0
 	# expand_mode = IGNORE_SIZE WAJIB di sini — tanpa ini, TextureRect

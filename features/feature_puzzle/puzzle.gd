@@ -46,6 +46,7 @@ func _ready() -> void:
 	anchor_bottom = 1.0
 	var bg := GameBackground.new()
 	bg.tint_color = AppColors.ACCENT_PUZZLE
+	bg.custom_texture_path = "res://features/feature_puzzle/assets/images/bg_puzzle.png"
 	add_child(bg)
 
 	var puzzles := _load_puzzles()

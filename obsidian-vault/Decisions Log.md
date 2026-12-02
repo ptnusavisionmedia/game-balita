@@ -1754,3 +1754,40 @@ keduanya dikonfirmasi berubah seperti dimaksud (lihat dua paragraf di atas).
 **Belum dikerjakan** (di luar scope sesi ini, menunggu giliran): background unik per mini-game
 (§2 "Plan Visual Besar" — butuh generate 6 aset baru), papan kayu GameModes (§1 plan yang sama),
 transisi iris-wipe (§3 plan yang sama).
+
+## 2026-12-02 — Background unik per mini-game (eksekusi §2 "Plan Visual Besar")
+
+**Konteks**: lanjutan langsung dari entri di atas ("Belum dikerjakan"). 6 modul sebelumnya semua
+pakai `home_background.png` yang sama persis — tidak ada isyarat visual modul mana yang sedang
+dibuka selain `tint_color` tipis (10% alpha), yang terlalu halus untuk anak 1-5 tahun.
+
+**Aset**: 6 ilustrasi baru digenerate via ChatGPT (pipeline sama seperti aset GUI/HUD sebelumnya
+— prompt dari `obsidian-vault/Plan Visual Besar - Board, BG Modul, Transisi.md` §2, gaya flat
+children's-book pastel, 16:9, sepertiga bawah sengaja dibuat lebih kosong/tenang untuk tempat
+tombol/kartu UI), ditaruh di `features/feature_<modul>/assets/images/bg_<modul>.png`:
+`bg_angka.png` (balon angka di langit), `bg_warna.png` (pohon buah + pelangi), `bg_hewan.png`
+(peternakan), `bg_musik.png` (langit senja lavender), `bg_mewarnai.png` (sudut melukis taman
+bunga), `bg_puzzle.png` (bentuk geometri mengambang).
+
+**Fix mekanisme**: `core/scripts/game_background.gd` — tambah `@export var custom_texture_path:
+String = ""`. Di `_ready()`, kalau path diisi DAN filenya ada (`FileAccess.file_exists`), load
+itu; kalau tidak, fallback ke `BACKGROUND_TEXTURE` (`home_background.png`) seperti semula. Sengaja
+pakai `String` path + file-exists check (pola sama `_apply_home_icon` dkk), bukan `Texture2D`
+export langsung — supaya modul yang (hipotetis) belum sempat dapat aset barunya tetap aman
+fallback, bukan crash `load()` null. Tiap `feature_*.gd` set `bg.custom_texture_path` sebelum
+`add_child(bg)`, persis sebelum/sesudah `bg.tint_color` yang sudah ada — `tint_color` TETAP
+dipakai di atas gambar baru (bukan dihapus), jadi 2 isyarat visual (ilustrasi unik + tint warna
+modul) jalan bersamaan, bukan saling gantikan.
+
+**Diverifikasi**: `godot --headless --path . --import` — 6 aset baru lolos re-import tanpa error.
+Semua 6 scene `--quit-after 1` lolos (`feature_hewan` masih warning resource-leak yang SUDAH
+dicatat pre-existing di entri sebelumnya, tidak terkait perubahan ini — pola `load()` yang sama
+dipakai di 5 modul lain tanpa warning serupa). Visual: `feature_angka` dicek langsung lewat
+screenshot game berjalan (bukan cuma asumsi kode benar) — balon bernomor, awan, bukit hijau pucat
+tampil persis seperti aset yang digenerate, menggantikan `home_background.png` lama. 5 modul
+lainnya TIDAK sempat dicek visual langsung di sesi ini (percobaan screenshot `feature_hewan`
+gagal 2x karena window fokus kalah rebutan dengan aplikasi lain yang sedang aktif dipakai user
+secara bersamaan — dihentikan supaya tidak mengganggu, bukan diabaikan) — mekanismenya identik ke
+`feature_angka` yang sudah terbukti visual (`custom_texture_path` sama persis, cuma beda nilai
+string), jadi risiko rendah, tapi tetap dicatat sebagai belum-diverifikasi-visual, bukan diklaim
+selesai 100%.

@@ -38,6 +38,7 @@ func _ready() -> void:
 	anchor_bottom = 1.0
 	var bg := GameBackground.new()
 	bg.tint_color = AppColors.ACCENT_MUSIK
+	bg.custom_texture_path = "res://features/feature_musik/assets/images/bg_musik.png"
 	add_child(bg)
 
 	var vbox := VBoxContainer.new()

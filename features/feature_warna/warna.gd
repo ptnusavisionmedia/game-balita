@@ -22,6 +22,7 @@ func _ready() -> void:
 	anchor_bottom = 1.0
 	var bg := GameBackground.new()
 	bg.tint_color = AppColors.ACCENT_WARNA
+	bg.custom_texture_path = "res://features/feature_warna/assets/images/bg_warna.png"
 	add_child(bg)
 
 	_colors = _load_color_data()
