@@ -113,6 +113,7 @@ func _setup_mandiri() -> void:
 	title.text = "Suara Siapa Ini?"
 	title.add_theme_font_size_override("font_size", 34)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UIStyle.apply_playful_title(title, AppColors.ACCENT_HEWAN)
 	vbox.add_child(title)
 
 	var play_sound_button := Button.new()
@@ -237,6 +238,7 @@ func _setup_guided() -> void:
 	title.text = "Tebak Suara Hewan"
 	title.add_theme_font_size_override("font_size", 34)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UIStyle.apply_playful_title(title, AppColors.ACCENT_HEWAN)
 	vbox.add_child(title)
 
 	_hint_label = Label.new()

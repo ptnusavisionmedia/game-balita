@@ -1707,3 +1707,50 @@ kebetulan diperiksa. Fix di `GameBackground` otomatis menyelesaikannya di semua 
 **Pelajaran proses**: headless-verify TERBUKTI tidak cukup untuk menangkap bug visual murni (tidak
 crash, tidak ada warning, tapi tampilan benar-benar rusak) — perlu dicek visual sungguhan (screenshot
 atau langsung lihat) minimal sekali per fitur UI baru, bukan cuma andalkan `exit 0`.
+
+## 2026-12-02 — "Kurang memuaskan" (user): analisis kritis visual + fix font & shadow tombol
+
+**Konteks**: setelah fix z-index di atas, user bilang hasilnya "kurang memuaskan" dan diminta
+analisis game lebih jauh soal 3 hal: tampilan tombol, background yang tidak cocok per mini-game,
+font yang hambar. Dianalisis pakai screenshot + baca kode (bukan tebakan) — semua 3 keluhan
+terkonfirmasi nyata:
+1. **Tombol** (`BigRoundButton`) — cuma 1 sticker lingkaran di-tint, tanpa shadow, terasa
+   "nempel" flat di layar, bukan tombol fisik.
+2. **Background tidak cocok** — SEMUA 6 mini-game pakai `home_background.png` yang SAMA, cuma
+   beda tint 10% alpha (nyaris tidak kelihatan). Sudah ada plan detail untuk ini
+   (`obsidian-vault/Plan Visual Besar - Board, BG Modul, Transisi.md`, dibuat sebelumnya) tapi
+   belum pernah dieksekusi — di luar scope sesi ini, user pilih urutan kerja font+shadow dulu.
+3. **Font hambar** — semua judul 6 modul cuma `Label.new()` + `font_size` dibesarkan, TANPA
+   warna/outline/shadow apa pun — menyatu datar dengan background.
+
+**Fix #1 (shadow tombol)**: `core/scripts/big_round_button.gd` — tambah child `TextureRect`
+kedua (`shadow`), reuse `BUTTON_TEXTURE_PATH` yang sama, di-tint hitam transparan (`alpha 0.28`)
++ digeser 4px kanan, 7px bawah, `z_index = -2` (lebih negatif dari `bg` yang `z_index = -1` —
+urutan draw eksplisit, bukan cuma tree order, jadi pasti di bawah `bg` apa pun). Tidak perlu
+aset baru. Aman dari bug z-index global (entri di atas) karena `GameBackground` sudah dikunci
+`z_index = -100`, jauh di bawah `-2` ini.
+
+**Fix #2 (font pop)**: `UIStyle.apply_playful_title(label, accent_color)` baru di
+`core/scripts/ui_style.gd` — isi putih + outline tebal (`outline_size=8`) + shadow lembut
+offset 4px ke bawah. Dipasang di judul semua 6 `feature_*.gd` (termasuk 2 title di
+`feature_hewan` untuk mode guided & mandiri), tiap modul kirim `AppColors.ACCENT_<MODUL>`
+masing-masing.
+
+**Bug ditemukan & diperbaiki SENDIRI sebelum commit** (bukti verifikasi visual beneran dipakai,
+bukan ditulis-lalu-dianggap-selesai): percobaan pertama pakai outline = `accent_color` langsung
+— screenshot zoom membuktikan GAGAL, karena `ACCENT_ANGKA` (#4FC3F7, sky blue) nyaris identik
+dengan warna `GameBackground` (sky pastel), outline jadi "hilang", judul tetap terasa flat.
+Diganti: outline SELALU `AppColors.INK` (gelap, kontras universal terhadap background pastel
+apa pun), identitas warna modul dipindah ke tint SHADOW (bukan outline) — screenshot zoom ulang
+setelah fix ini membuktikan kontras jauh lebih baik ("Berhitung" sekarang jelas putih-outline
+gelap-shadow, bukan menyatu dengan langit).
+
+**Diverifikasi**: headless re-import + semua 6 scene `--quit-after 1` lolos (1 warning leak
+`ObjectDB` pre-existing di `feature_hewan`, tidak terkait perubahan ini — sudah ada sebelum sesi
+ini, mode guided belum pernah full headless-verified, dicatat di entri animasi §B sebelumnya).
+Visual: screenshot `feature_angka` sebelum & sesudah fix outline, zoom ke judul & tombol,
+keduanya dikonfirmasi berubah seperti dimaksud (lihat dua paragraf di atas).
+
+**Belum dikerjakan** (di luar scope sesi ini, menunggu giliran): background unik per mini-game
+(§2 "Plan Visual Besar" — butuh generate 6 aset baru), papan kayu GameModes (§1 plan yang sama),
+transisi iris-wipe (§3 plan yang sama).

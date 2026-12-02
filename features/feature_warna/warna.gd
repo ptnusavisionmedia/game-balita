@@ -46,6 +46,7 @@ func _ready() -> void:
 	title.text = "Cari Warna yang Sama"
 	title.add_theme_font_size_override("font_size", 34)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UIStyle.apply_playful_title(title, AppColors.ACCENT_WARNA)
 	vbox.add_child(title)
 
 	# Update 2026-12-02 (lihat obsidian-vault/Plan Hapus Prototipe - Aset &

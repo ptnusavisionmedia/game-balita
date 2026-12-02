@@ -44,6 +44,7 @@ func _ready() -> void:
 	title.text = "Berhitung"
 	title.add_theme_font_size_override("font_size", 34)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UIStyle.apply_playful_title(title, AppColors.ACCENT_ANGKA)
 	vbox.add_child(title)
 
 	_hearts_box = HBoxContainer.new()

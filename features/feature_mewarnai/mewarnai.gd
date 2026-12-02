@@ -61,6 +61,7 @@ func _ready() -> void:
 	title.text = "Warnai %s" % picture.get("picture_name", "Gambar")
 	title.add_theme_font_size_override("font_size", 34)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UIStyle.apply_playful_title(title, AppColors.ACCENT_MEWARNAI)
 	vbox.add_child(title)
 
 	var canvas_size: Dictionary = picture.get("canvas_size", {"w": 360, "h": 360})

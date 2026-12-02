@@ -41,6 +41,30 @@ func _ready() -> void:
 
 	flat = true  # hilangkan stylebox default Button — background datang dari _bg di bawah
 
+	# Update 2026-12-02 (user: "tombol kurang memuaskan, terasa flat") —
+	# drop-shadow lembut pakai tekstur lingkaran yang SAMA, di-tint hitam
+	# transparan + digeser sedikit kanan-bawah, di belakang `bg` (z=-2,
+	# lebih negatif dari bg yang z=-1 — urutan draw, bukan cuma tree
+	# order, jadi pasti di bawah bg apa pun urutan child-nya). Tidak
+	# butuh aset baru — reuse `BUTTON_TEXTURE_PATH`. Aman dari bug
+	# z-index global (lihat game_background.gd 2026-12-02): GameBackground
+	# dikunci z_index=-100, jauh di bawah -2 ini.
+	var shadow := TextureRect.new()
+	shadow.texture = load(BUTTON_TEXTURE_PATH)
+	shadow.modulate = Color(0.0, 0.0, 0.0, 0.28)
+	shadow.anchor_right = 1.0
+	shadow.anchor_bottom = 1.0
+	shadow.offset_left = 4.0
+	shadow.offset_top = 7.0
+	shadow.offset_right = 4.0
+	shadow.offset_bottom = 7.0
+	shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shadow.stretch_mode = TextureRect.STRETCH_SCALE
+	shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shadow.z_index = -2
+	shadow.z_as_relative = true
+	add_child(shadow)
+
 	var bg := TextureRect.new()
 	bg.texture = load(BUTTON_TEXTURE_PATH)
 	bg.modulate = accent_color

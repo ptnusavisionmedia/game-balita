@@ -157,3 +157,28 @@ static func add_press_bounce(button: BaseButton) -> void:
 			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	button.button_up.connect(_release)
 	button.mouse_exited.connect(_release)
+
+
+## Fix 2026-12-02 (user: "font hambar" — judul tiap mini-game cuma
+## `Label.new()` + `font_size` dibesarkan, tanpa warna/outline/shadow
+## apa pun, jadi menyatu datar dengan `GameBackground`). Gaya "pop" khas
+## game anak: isi putih + outline TEBAL GELAP (`AppColors.INK`, bukan
+## warna aksen modul) + shadow warna aksen modul di bawah — bukan chip/
+## panel (`make_title_chip`) karena judul besar di atas ilustrasi sering
+## lebih enak dibaca langsung di atas gambar, bukan dikotak-kotakkan.
+##
+## Percobaan pertama (outline = `accent_color`) GAGAL kontras — dicek
+## visual (bukan cuma ditulis lalu dianggap selesai): `ACCENT_ANGKA`
+## (#4FC3F7, sky blue) nyaris identik sama `GameBackground` (sky pastel),
+## jadi outline-nya "hilang", judul tetap terasa flat. Outline GELAP
+## universal (INK) menjamin kontras terhadap background pastel APA PUN
+## (semua 6 background saat ini & rencana background baru per modul di
+## "Plan Visual Besar" sama-sama pastel cerah) — identitas warna modul
+## tetap ada lewat tint shadow, bukan lewat outline.
+static func apply_playful_title(label: Label, accent_color: Color) -> void:
+	label.add_theme_color_override("font_color", Color.WHITE)
+	label.add_theme_color_override("font_outline_color", AppColors.INK)
+	label.add_theme_constant_override("outline_size", 8)
+	label.add_theme_color_override("font_shadow_color", Color(accent_color.r, accent_color.g, accent_color.b, 0.55))
+	label.add_theme_constant_override("shadow_offset_x", 0)
+	label.add_theme_constant_override("shadow_offset_y", 4)

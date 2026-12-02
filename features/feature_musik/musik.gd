@@ -51,6 +51,7 @@ func _ready() -> void:
 	title.text = "Main Musik"
 	title.add_theme_font_size_override("font_size", 34)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UIStyle.apply_playful_title(title, AppColors.ACCENT_MUSIK)
 	vbox.add_child(title)
 
 	var notes_box := HBoxContainer.new()
