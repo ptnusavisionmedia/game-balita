@@ -1932,3 +1932,43 @@ belum di-fix.
 GameModes, modal 6 modul, dan 6 feature game — semua selain bug di atas terlihat sesuai desain.
 `godot --headless --path . --import` + `--quit-after 1` di `Home.tscn`/`GameModes.tscn` tetap bersih
 setelah fix.
+
+## 2026-12-03 — Fix overlap label feature_hewan + logo "Wawa" ilustrasi baru
+
+**Fix label/ikon tumpang tindih (`features/feature_hewan/hewan.gd::_apply_animal_icon`)**: root
+cause persis seperti dugaan di entri sebelumnya — `Button.icon` + `vertical_icon_alignment =
+VERTICAL_ALIGNMENT_TOP` + `button.text` dalam 1 properti Button TIDAK mereservasi ruang vertikal
+terpisah untuk icon vs text, keduanya digambar di area yang sama walau icon digeser TOP, text tetap
+center di tinggi penuh tombol → tumpang tindih. **Fix**: pecah jadi 2 child `Control` terpisah di
+dalam `BigRoundButton` (120×120) — `TextureRect` icon di region atas (offset_top 8 → offset_bottom
+76) + `Label` teks di region bawah (offset_top 76 → offset_bottom 116), masing-masing
+`mouse_filter = IGNORE` (pola sama `BigRoundButton` sendiri pakai buat bg/shadow) supaya area tetap
+jadi hitbox tombol. `button.icon`/`button.text` bawaan tidak dipakai lagi untuk kasus ini.
+Diverifikasi lewat screenshot framebuffer langsung (teknik sama entri sebelumnya) — 2 ronde random
+berbeda ("Ayam/Sapi/Kucing" dan "Sapi/Kucing/Bebek"), label dan ikon sudah terpisah bersih,
+tidak overlap.
+
+**Logo baru `assets/logo_wawa.png`**: user minta logo "lebih bagus", ada tulisan "Wawa" — saran yang
+diberikan (dan dipilih user): teks **"Wawa" saja** (bukan "Wawa & Friends" — lebih singkat, konsisten
+nama app resmi 2026-11-22, lebih gampang diingat anak kecil, lebih muat di ukuran kecil). Generate via
+pipeline ChatGPT yang sama dipakai semua aset sesi ini (prompt pakai bahasa/gaya dari
+`docs/STYLE_GUIDE_ILUSTRASI.md` §5.7 "maskot Wawa" + §1 prinsip visual, TAPI sengaja TERMASUK teks di
+prompt — beda dari aturan "tidak ada teks" §3 yang berlaku utk aset gameplay, karena ini MEMANG logo)
+— hasil: 1 gambar landscape 1672×941, maskot matahari Wawa pose melambai + wordmark bubble-letter
+"Wawa" gaya sticker (outline coklat tebal, gradient oranye-kuning), background transparan
+**diverifikasi pixel-level** (sample 6 titik tepi/pojok, semua alpha=0 — bukan cuma kelihatan
+transparan di preview dark-mode ChatGPT, pola verifikasi sama kasus `board_wood_frame.png` sebelumnya).
+
+Dipasang di 2 tempat (fallback ke treatment lama kalau file tidak ada, supaya tidak crash kalau aset
+sengaja dihapus/di-regenerate):
+- `scenes/splash.gd`: ganti maskot melambai + `Label` teks polos kode → 1 `TextureRect` logo (custom
+  minimum height 340px).
+- `scenes/home.gd`: ganti mascot kecil 56px + `UIStyle.make_title_chip("Wawa")` pill kode → 1
+  `TextureRect` logo (custom minimum height 72px) — konsisten branding Splash & Home, bukan 2
+  treatment beda buat nama yang sama.
+
+**Diverifikasi**: screenshot framebuffer langsung — Splash (logo besar di atas background kuning
+solid, sesuai desain lama), Home (logo kecil di atas tombol Play, proporsional, tidak mendominasi).
+`godot --headless --path . --import` + `--quit-after 1` di `Splash`/`Home`/`GameModes`/`Hewan` bersih
+(1 warning leaked-ObjectDB pre-existing di `Hewan`, sama seperti sebelumnya, tidak terkait perubahan
+ini).

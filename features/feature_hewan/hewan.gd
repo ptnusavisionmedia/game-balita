@@ -182,16 +182,45 @@ func _render_mandiri_question() -> void:
 
 
 ## Pasang ilustrasi asli dari paket aset (fallback ke emoji kalau file
-## belum ada) — `Button.icon` bawaan Godot, bukan `BigRoundButton` baru.
+## belum ada).
+##
+## Update 2026-12-03 (ketahuan lewat screenshot framebuffer langsung, lihat
+## obsidian-vault/Decisions Log.md: label "Kambing"/"Sapi"/dkk TUMPANG TINDIH
+## persis di atas ikon hewan): sebelumnya pakai `Button.icon` +
+## `vertical_icon_alignment = TOP` + `button.text` dalam 1 properti — Godot
+## `Button` TIDAK mereservasi ruang vertikal terpisah untuk icon vs text,
+## keduanya tetap digambar di area yang sama walau `vertical_icon_alignment`
+## diset TOP (itu cuma geser ICON, text tetap center penuh tinggi tombol).
+## Diganti jadi 2 child Control TERPISAH (TextureRect icon di atas, Label
+## teks di bawah, masing-masing `mouse_filter = IGNORE` supaya area tetap
+## jadi hitbox Button) — pola yang sama dipakai `BigRoundButton` sendiri
+## untuk bg/shadow (lihat core/scripts/big_round_button.gd).
 func _apply_animal_icon(button: Button, animal: Dictionary) -> void:
 	var image_path: String = animal.get("image", "")
 	if image_path != "" and FileAccess.file_exists(image_path):
-		button.icon = load(image_path)
-		button.expand_icon = true
-		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-		button.add_theme_constant_override("icon_max_width", 72)
-		button.text = animal.get("name", "?")
+		var icon_rect := TextureRect.new()
+		icon_rect.texture = load(image_path)
+		icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon_rect.anchor_left = 0.0
+		icon_rect.anchor_right = 1.0
+		icon_rect.offset_top = 8.0
+		icon_rect.offset_bottom = 76.0
+		icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.add_child(icon_rect)
+
+		var label := Label.new()
+		label.text = animal.get("name", "?")
+		label.add_theme_color_override("font_color", Color.WHITE)
+		label.add_theme_font_size_override("font_size", 18)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.anchor_left = 0.0
+		label.anchor_right = 1.0
+		label.offset_top = 76.0
+		label.offset_bottom = 116.0
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.add_child(label)
 	else:
 		button.text = "%s\n%s" % [animal.get("placeholder_emoji", "?"), animal.get("name", "?")]
 

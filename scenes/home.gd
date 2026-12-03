@@ -33,22 +33,39 @@ func _ready() -> void:
 	# dicoba. Pola `make_stage_panel` TETAP dipakai di GameModes (sudah
 	# dikonfirmasi cocok di sana — beda konteks, 4 kartu butuh 1 wadah
 	# visual, 2 tombol besar di Home tidak).
-	var title_row := HBoxContainer.new()
-	title_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	title_row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	title_row.add_theme_constant_override("separation", 10)
-	vbox.add_child(title_row)
+	#
+	# Update 2026-12-03 (atas permintaan user, "logo lebih bagus, ada
+	# tulisan Wawa"): maskot kecil + `UIStyle.make_title_chip` (pill teks
+	# kode) DIGANTI 1 aset logo utuh (`assets/logo_wawa.png`, sama yang
+	# dipakai `scenes/splash.gd`) — konsisten branding Splash & Home,
+	# bukan 2 treatment beda buat nama app yang sama.
+	var logo_path := "res://assets/logo_wawa.png"
+	var logo_aspect := 1672.0 / 941.0
+	if FileAccess.file_exists(logo_path):
+		var logo := TextureRect.new()
+		logo.texture = load(logo_path)
+		logo.custom_minimum_size = Vector2(72.0 * logo_aspect, 72.0)
+		logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		vbox.add_child(logo)
+	else:
+		var title_row := HBoxContainer.new()
+		title_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		title_row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		title_row.add_theme_constant_override("separation", 10)
+		vbox.add_child(title_row)
 
-	var mascot_path := "res://core/assets/images/mascot/wawa_melambai.png"
-	if FileAccess.file_exists(mascot_path):
-		var mascot := TextureRect.new()
-		mascot.texture = load(mascot_path)
-		mascot.custom_minimum_size = Vector2(56, 56)
-		mascot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		mascot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		title_row.add_child(mascot)
+		var mascot_path := "res://core/assets/images/mascot/wawa_melambai.png"
+		if FileAccess.file_exists(mascot_path):
+			var mascot := TextureRect.new()
+			mascot.texture = load(mascot_path)
+			mascot.custom_minimum_size = Vector2(56, 56)
+			mascot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			mascot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			title_row.add_child(mascot)
 
-	title_row.add_child(UIStyle.make_title_chip("Wawa", 40))
+		title_row.add_child(UIStyle.make_title_chip("Wawa", 40))
 
 	# size_flags_horizontal = SHRINK_CENTER — tanpa ini, VBoxContainer
 	# men-stretch tiap child ke lebar penuh layar (dilaporkan user
