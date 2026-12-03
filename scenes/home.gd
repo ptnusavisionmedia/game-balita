@@ -39,12 +39,15 @@ func _ready() -> void:
 	# kode) DIGANTI 1 aset logo utuh (`assets/logo_wawa.png`, sama yang
 	# dipakai `scenes/splash.gd`) — konsisten branding Splash & Home,
 	# bukan 2 treatment beda buat nama app yang sama.
+	# Update lanjutan (sama hari, dilaporkan user: "logonya kurang besar"
+	# — review screenshot langsung memang kelihatan kecil dibanding tombol
+	# Play 220px): tinggi dinaikkan dari 72 ke 140 (hampir 2x).
 	var logo_path := "res://assets/logo_wawa.png"
 	var logo_aspect := 1672.0 / 941.0
 	if FileAccess.file_exists(logo_path):
 		var logo := TextureRect.new()
 		logo.texture = load(logo_path)
-		logo.custom_minimum_size = Vector2(72.0 * logo_aspect, 72.0)
+		logo.custom_minimum_size = Vector2(140.0 * logo_aspect, 140.0)
 		logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
