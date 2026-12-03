@@ -45,6 +45,11 @@ const StarTexturePath := "res://core/assets/images/rewards/star_filled.png"
 const _IRIS_CLOSE_DURATION := 0.2
 const _IRIS_OPEN_DURATION := 0.25
 const _FLOURISH_STAR_COUNT := 5
+## Harus > radius_max terbesar yang mungkin dihitung `_max_iris_radius`
+## (jarak pojok layar terjauh, biasanya <3 untuk UV+aspect manapun) —
+## dipakai sebagai state "terbuka penuh" saat idle, BUKAN 0 (lihat komentar
+## di `_ready`).
+const _IDLE_OPEN_RADIUS := 5.0
 
 var _fade_rect: ColorRect
 var _fade_material: ShaderMaterial
@@ -60,10 +65,17 @@ func _ready() -> void:
 	_fade_rect.anchor_right = 1.0
 	_fade_rect.anchor_bottom = 1.0
 	_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Radius 0 saat idle (bukan sisa dari transisi sebelumnya) — tanpa ini
-	# layar pertama kali muncul sudah "tertutup" iris yang nyangkut di state
-	# transisi terakhir, bukan bersih dari awal.
-	_fade_material.set_shader_parameter("radius", 0.0)
+	# Update 2026-12-03 (ketahuan lewat screenshot framebuffer langsung,
+	# BUKAN cuma baca kode — lihat obsidian-vault/Decisions Log.md): radius
+	# BESAR = terbuka (area di dalam radius transparan), radius KECIL/0 =
+	# TERTUTUP PENUH (lihat math di core/shaders/iris_wipe.gdshader: di
+	# radius 0, hampir semua titik layar "di luar" radius, jadi alpha~1 di
+	# mana-mana = layar ketutup warna aksen). Sebelumnya di-set 0.0 dengan
+	# asumsi TERBALIK (dikira 0 = bersih/terbuka) — akibatnya layar PERTAMA
+	# yang tampil (sebelum goto_scene pernah dipanggil sama sekali) ketutup
+	# penuh warna solid, bukan bersih. _IDLE_OPEN_RADIUS harus BESAR (bukan
+	# 0) supaya idle = benar-benar terbuka/tidak menutupi apa pun.
+	_fade_material.set_shader_parameter("radius", _IDLE_OPEN_RADIUS)
 	fade_layer.add_child(_fade_rect)
 	# call_deferred: saat autoload _ready() jalan, tree root masih "busy
 	# setting up children" (main scene sedang diinstansiasi bersamaan) —

@@ -1882,3 +1882,53 @@ ditemukan — bukan cuma dibaca kodenya. Visual langsung di Godot (lihat animasi
 sungguhan) **TIDAK dilakukan** sesi ini — konsisten alasan sama seperti 2 entri sebelumnya (window
 focus kalah rebutan dengan aktivitas desktop user) — tetap dicatat sebagai
 belum-diverifikasi-visual, bukan diklaim selesai 100%.
+
+## 2026-12-03 — Bug kritis: radius idle iris-wipe TERBALIK, ketahuan lewat screenshot framebuffer langsung
+
+**Konteks**: user minta verifikasi visual LANGSUNG di Godot (bukan cuma baca kode) untuk cek UI mana
+yang tidak cocok. `computer-use` tidak bisa mengenali Godot sebagai app (resolver-nya cuma kenal app
+terdaftar/Start Menu, portable exe tidak terdeteksi sama sekali — bukan soal izin, beberapa kali
+percobaan `request_access` dengan variasi nama semua gagal di tahap resolusi nama, tidak sampai ke
+dialog user). `PrintWindow` (capture window background tanpa foreground) juga dicoba — berhasil
+ambil window chrome tapi viewport OpenGL-nya tetap kosong abu-abu (limitasi umum PrintWindow vs
+konten GPU-rendered).
+
+**Solusi yang dipakai**: tempel kode debug SEMENTARA (gated marker file `_debug_tour.flag`, tidak
+pernah ada di repo asli) di `GameFlow._ready()` yang otomatis `goto_scene` berturut-turut ke semua
+scene (Home → GameModes → modal 6 modul → 6 feature game) sambil `get_viewport().get_texture().
+get_image().save_png(...)` tiap scene — ini screenshot FRAMEBUFFER ASLI dari dalam engine, bukan
+screen-capture OS, jadi SAMA SEKALI tidak butuh window foreground/fokus. Dijalankan lewat instance
+Godot baru (windowed biasa, BUKAN `--headless` — raw OpenGL rendering perlu render context asli).
+Kode debug ini SUDAH DIHAPUS lagi dari `game_flow.gd` sebelum commit ini (lihat diff — cuma
+`_IDLE_OPEN_RADIUS` fix yang tersisa).
+
+**Bug yang ketemu (nyata, bukan cuma teori)**: screenshot `00_home.png` (scene pertama yang pernah
+tampil, SEBELUM `goto_scene` pernah dipanggil sekalipun) menunjukkan layar penuh warna solid kuning
+(SUNSHINE) — Home sama sekali tidak kelihatan. Root cause: `_ready()` set `radius` awal = `0.0` dengan
+asumsi "0 = bersih/tidak menutupi apa pun" — TERBALIK dari math shader
+(`core/shaders/iris_wipe.gdshader`): `alpha = smoothstep(radius-edge, radius+edge, distance(uv,
+origin))` — di radius≈0, HAMPIR SEMUA titik di layar punya jarak ke origin > radius, jadi
+`alpha≈1` di mana-mana = **seluruh layar ketutup warna aksen**, kebalikan dari yang dimaksud. Radius
+BESAR (di luar jangkauan layar) yang berarti "terbuka penuh". Ini TIDAK pernah ketahuan dari
+`--quit-after 1` (static check) ataupun baca kode manual — cuma kelihatan dari screenshot framebuffer
+sungguhan.
+
+**Fix**: tambah `const _IDLE_OPEN_RADIUS := 5.0` (lebih besar dari radius_max manapun yang mungkin
+dihitung `_max_iris_radius` untuk aspect ratio manapun), dipakai sebagai nilai awal `radius` di
+`_ready()` (ganti dari `0.0`). Sudah diverifikasi ulang lewat tour screenshot yang sama — `00_home.png`
+sekarang render normal (Play/Gamemodes/Settings/background penuh), bukan blok kuning.
+
+**Temuan UI lain (dicatat, BELUM diperbaiki — di luar scope modul ini, lihat `docs/ROLES.md`)**:
+screenshot `feature_hewan` (2 ronde berbeda, random hewan) menunjukkan label teks jawaban
+("Kambing"/"Sapi"/"Kucing", lalu "Kambing"/"Anjing"/"Bebek") TUMPANG TINDIH langsung di atas ikon
+hewan di tombol bulat — bukan tersusun ikon-atas/teks-bawah seperti yang kelihatannya dimaksud
+(`features/feature_hewan/hewan.gd::_apply_animal_icon`, baris ~186-196: `vertical_icon_alignment =
+VERTICAL_ALIGNMENT_TOP` diset tapi Godot `Button` TIDAK otomatis mereservasi ruang vertikal
+terpisah untuk ikon vs teks — keduanya tetap dirender di area yang sama/overlap). Bukan bug yang
+diperkenalkan sesi ini, dan `feature_hewan` bukan modul yang sedang dikerjakan — dilaporkan ke user,
+belum di-fix.
+
+**Diverifikasi**: screenshot framebuffer langsung (lihat di atas) untuk Home (sebelum & sesudah fix),
+GameModes, modal 6 modul, dan 6 feature game — semua selain bug di atas terlihat sesuai desain.
+`godot --headless --path . --import` + `--quit-after 1` di `Home.tscn`/`GameModes.tscn` tetap bersih
+setelah fix.
