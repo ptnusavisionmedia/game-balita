@@ -2007,3 +2007,41 @@ kartu "Suara Hewan" (tombol "▶ Mulai Main Bareng" di pill aksen, teks pas tanp
 (di `game_flow.gd` & `parent_guide.gd`) + file `_debug_tour.flag`/`_debug_tour/` dihapus sebelum commit,
 `git diff --stat` dicek bersih (cuma `scenes/parent_guide.gd` yang berubah, selain noise `project.godot`
 biasa).
+
+---
+
+## 2026-12-03 — Fix `TouchAndListen` ("Sentuh & Dengar" usia 1-2 tahun): gambar tap & maskot celebrate RAKSASA
+
+**Konteks**: user minta coba jalankan tier "Sentuh & Dengar" (usia 1-2 tahun, `scenes/touch_and_listen.gd`)
+secara langsung — scene ini sebelumnya cuma kelihatan "kosong" di screenshot tour (memang sesuai desain,
+isinya baru muncul setelah tap). Disimulasikan tap lewat debug tour (panggil `_spawn_at()`/`_celebrate()`
+langsung, print posisi+ukuran node sungguhan) karena simulasi klik lewat `InputEventMouseButton` tidak
+sesederhana navigasi scene biasa.
+
+**Bug ditemukan (BUKAN cuma baca kode — ketahuan dari `print` posisi/ukuran node sungguhan +
+screenshot)**: gambar yang muncul waktu tap (`_spawn_at`) dan maskot perayaan tiap 5 tap (`_celebrate`)
+render RAKSASA (`pic.size` kebaca `1254x1254`, bukan `180x180` yang diminta) & salah posisi (nongol di
+pojok kanan-bawah, bukan di titik tap / tengah layar). **Akar masalah**: kode set `custom_minimum_size`
+lalu `size` DULU, baru `expand_mode = EXPAND_IGNORE_SIZE` BELAKANGAN. Default `expand_mode`
+(`EXPAND_KEEP_SIZE`) bikin minimum size `TextureRect` = resolusi ASLI file gambar (aset hewan/musik di
+app ini di-export tinggi, ~1254x1254px) — `Control.set_size()` meng-clamp nilai yang diminta ke
+`max(requested, combined_minimum_size)`, jadi `size=180` kalah sama minimum 1254 yang BELUM di-"matikan"
+oleh `expand_mode` karena urutannya salah. Fix: pindahkan `expand_mode` ke SEBELUM
+`custom_minimum_size`/`size` di 2 lokasi (`_spawn_at`, `_celebrate`).
+
+**Audit lanjutan** (atas inisiatif sendiri, cek bug class yang sama di file lain yang pakai
+`expand_mode`): dicek 10 file lain — TIDAK ada yang reproduksi mekanisme bug yang SAMA (clamp sinkron
+lewat `.size =` eksplisit), karena semuanya diatur lewat `Container` (VBoxContainer/CenterContainer)
+yang baca state property FINAL di frame layout berikutnya, bukan di tengah eksekusi statement — urutan
+assignment dalam 1 fungsi tidak relevan buat kasus itu. Juga dicek klaim terpisah soal
+`TextureRect.ignore_texture_size` (dipakai di 2 tempat `game_modes.gd`, properti yang "harusnya" cuma
+milik `TextureButton`) — **diverifikasi langsung lewat probe script** (`get_property_list()` +
+assignment test): properti itu memang tidak muncul di `get_property_list()`, TAPI assignment-nya tetap
+berfungsi (alias kompatibilitas internal Godot) — `expand_mode` benar berubah jadi `EXPAND_IGNORE_SIZE`
+dan `combined_minimum_size` benar `132x132`, bukan 1230x1230 (resolusi asli `badge_neutral.png`). Bukan
+bug, tidak diubah.
+
+**Diverifikasi**: screenshot framebuffer ulang setelah fix — gambar tap kecil (180px) tepat di titik
+sentuh, maskot celebrate (220px) tepat di tengah layar, gerbang PIN orang tua (`ParentalGateDialog`)
+muncul normal lewat gear tersamar pojok kanan-bawah. Kode debug (`print`, `_run_debug_tour`,
+`_debug_probe.gd`) + `_debug_tour.flag`/`_debug_tour/` dihapus sebelum commit.

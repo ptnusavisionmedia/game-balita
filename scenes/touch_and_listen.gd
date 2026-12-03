@@ -80,9 +80,19 @@ func _spawn_at(pos: Vector2) -> void:
 	if FileAccess.file_exists(item["image"]):
 		var pic := TextureRect.new()
 		pic.texture = load(item["image"])
+		# Fix bug 2026-12-03 (ketahuan lewat print posisi/ukuran framebuffer
+		# langsung, BUKAN cuma baca kode: `pic.size` kebaca 1254x1254, bukan
+		# 180x180): `expand_mode` WAJIB diset SEBELUM `custom_minimum_size`/
+		# `size` — default `expand_mode` (EXPAND_KEEP_SIZE) bikin minimum
+		# size TextureRect = ukuran asli piksel file gambar (di aset ini
+		# 1254x1254, resolusi tinggi). `Control.set_size()` clamp ke
+		# `max(requested, combined_minimum_size)` — kalau expand_mode masih
+		# default saat `size` di-set, 180x180 yang diminta kalah sama
+		# minimum 1254x1254 itu, jadi gambar tap muncul RAKSASA nutup
+		# hampir seluruh layar, bukan popup kecil 180px di titik tap.
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pic.custom_minimum_size = Vector2(SPAWN_SIZE, SPAWN_SIZE)
 		pic.size = Vector2(SPAWN_SIZE, SPAWN_SIZE)
-		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		pic.position = pos - Vector2(SPAWN_SIZE, SPAWN_SIZE) / 2.0
 		pic.pivot_offset = Vector2(SPAWN_SIZE, SPAWN_SIZE) / 2.0
@@ -112,9 +122,17 @@ func _celebrate() -> void:
 	var mascot := TextureRect.new()
 	mascot.texture = load(mascot_path)
 	var size := Vector2(220, 220)
+	# Fix bug 2026-12-03 — sama persis kasus `_spawn_at` di atas (lihat
+	# komentarnya): `expand_mode` harus diset SEBELUM `custom_minimum_size`/
+	# `size`, kalau tidak minimum size ketarik ke resolusi asli file
+	# `wawa_merayakan.png`, bikin maskot celebrate raksasa & salah posisi
+	# (anchor 0.5 di tengah tapi `position = -size/2.0` pakai `size` yang
+	# DIMINTA 220, bukan ukuran SUNGGUHAN yang kepakai, jadi meleset jauh
+	# dari tengah layar — ketahuan lewat screenshot: maskot kepotong di
+	# pojok kanan-bawah, bukan tengah).
+	mascot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	mascot.custom_minimum_size = size
 	mascot.size = size
-	mascot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	mascot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	mascot.anchor_left = 0.5
 	mascot.anchor_right = 0.5
