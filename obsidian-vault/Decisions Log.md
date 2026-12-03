@@ -1972,3 +1972,38 @@ solid, sesuai desain lama), Home (logo kecil di atas tombol Play, proporsional, 
 `godot --headless --path . --import` + `--quit-after 1` di `Splash`/`Home`/`GameModes`/`Hewan` bersih
 (1 warning leaked-ObjectDB pre-existing di `Hewan`, sama seperti sebelumnya, tidak terkait perubahan
 ini).
+
+---
+
+## 2026-12-03 — Audit visual penuh (cek langsung di Godot semua scene) + restyle `ParentGuide`
+
+**Konteks**: user minta cek ulang langsung di Godot ("pastikan semua UI lain masih oke") setelah
+perbaikan hitbox/modal GameModes. Ditemukan plan hitbox/modal/awan-snap (`UIStyle.make_fully_clickable`,
+`ModalOverlay`, `add_press_bounce`, fix drift awan `game_background.gd`) TERNYATA SUDAH ter-commit &
+ter-push sebelumnya di commit `28e75b4` — diverifikasi lewat `git log`, bukan dikerjakan ulang. Audit
+tambahan ke 10 file lain (`settings.gd`, `touch_and_listen.gd`, `parental_gate_dialog.gd`,
+`feature_angka/angka.gd`, `feature_hewan/hewan.gd`, `parent_guide.gd`, `feature_mewarnai/mewarnai.gd`,
+`star_reward_overlay.gd`, `home.gd`, `splash.gd`) untuk bug class `mouse_filter` yang sama — bersih,
+tidak ada temuan baru.
+
+**Tour screenshot framebuffer** ke 11 scene (Home, GameModes, ParentGuide, TouchAndListen, Settings,
++ 6 `feature_*`) ketemu 1 masalah nyata: **`scenes/parent_guide.gd`** ("Panduan Orang Tua") TIDAK
+PERNAH kena redesain yang sama dipakai Home/Settings/GameModes — masih `ColorRect` polos +
+`CenterContainer`/`PanelContainer`/`Button` tanpa stylebox/tema custom apa pun, jadi kelihatan abu-abu
+tema default Godot, beda total dari seluruh app yang sudah pakai `GameBackground` ilustrasi + kartu
+CREAM+border SUNSHINE + tombol pil ilustrasi. TouchAndListen yang screenshot-nya kelihatan "kosong"
+BUKAN bug — itu memang didesain tap-di-mana-saja tanpa UI (lihat komentar di file), gear exit kecil
+tersamar di pojok kanan bawah sudah ada, cuma tidak mencolok (sesuai niat).
+
+**Fix `parent_guide.gd`**: disamakan ke pola `settings.gd` — `GameBackground`, `back_button` pojok kiri
+atas (ganti pola lama tombol "Kembali" di dalam scroll), `UIStyle.make_title_chip`, kartu
+CREAM+border SUNSHINE. Sempat salah pakai `UIStyle.apply_pill_action` (ukuran TETAP 280×93, didesain
+utk label pendek "Aktif"/"Kembali") buat tombol list judul kartu yang PANJANG & variatif dari JSON
+("Berhitung (feature_angka)" dkk) — ketahuan lewat screenshot, teks menabrak lengkungan pil. Diganti
+`StyleBoxFlat` persegi-rounded biasa, full-width kiri-rata, muat teks sepanjang apa pun.
+
+**Diverifikasi**: screenshot framebuffer — list view (6 baris kartu, teks muat sempurna) & detail view
+kartu "Suara Hewan" (tombol "▶ Mulai Main Bareng" di pill aksen, teks pas tanpa klip). Kode debug tour
+(di `game_flow.gd` & `parent_guide.gd`) + file `_debug_tour.flag`/`_debug_tour/` dihapus sebelum commit,
+`git diff --stat` dicek bersih (cuma `scenes/parent_guide.gd` yang berubah, selain noise `project.godot`
+biasa).
