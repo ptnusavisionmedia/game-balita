@@ -1833,3 +1833,52 @@ entri sebelumnya. Patch margin NinePatchRect (95px) dihitung dari pengukuran pix
 (bukan ditebak dari deskripsi prompt 1024px yang ternyata meleset dari hasil aktual 1254px), jadi
 risiko salah-crop rendah meski belum dicek visual langsung — tetap dicatat sebagai
 belum-diverifikasi-visual, bukan diklaim selesai 100%.
+
+## 2026-12-03 — Transisi "iris wipe" ganti fade rata (eksekusi §3 "Plan Visual Besar")
+
+**Keputusan**: `GameFlow.goto_scene()` (satu-satunya jalur pindah scene, lihat komentar di atas
+`const GAMES` di `core/scripts/game_flow.gd`) diganti dari fade hitam rata (`ColorRect.color:a`
+0→1→0) jadi "iris wipe": lingkaran **warna aksen modul tujuan** (bukan hitam) yang menutup dari
+titik tap lalu membuka lagi setelah scene baru dimuat — lewat shader baru
+`core/shaders/iris_wipe.gdshader` (`distance(uv, origin)` vs `radius` animasi, `smoothstep` tepi
+halus, `aspect_ratio` dikali ke sumbu X supaya tetap lingkaran bukan elips di layar non-persegi).
+Ditambah flourish murah: 5 `star_filled.png` (aset reward yang SUDAH ADA, bukan aset baru)
+scatter+fade di titik tap. `accent_color` dialirkan dari pemanggil lewat parameter baru di
+`goto_scene`/`start_specific_game`/`start_guided_game`/`_goto_random_game`, dan di
+`scenes/game_modes.gd` tiap pemanggilan `start_specific_game` sekarang kirim `accent` modul
+tujuan (sebelumnya tidak kirim apa-apa, selalu default SUNSHINE).
+
+**Alasan**: dilaporkan user fade rata "efek transisinya biasa saja" — iris-wipe berwarna aksen
+modul kelihatan lebih seperti transisi game sungguhan, bukan loading screen generik, dan warna
+aksen jadi penanda visual kecil "kamu menuju modul [X]" sebelum scene-nya kelihatan.
+
+**Debugging headless yang perlu dicatat** (konsisten pola "kritis, verifikasi" sesi ini — JANGAN
+asal percaya asumsi sendiri): rencana awal 1 `Tween` tunggal — `tween_property` (tutup) →
+`tween_callback` (panggil `change_scene_to_file`) → `tween_property` (buka) — terbukti SELALU
+diam tanpa error setelah callback jalan (Tween tidak pernah emit `finished`), ketahuan lewat test
+harness headless custom (`_tmp_transition_test.gd`/`.tscn`, scaffolding, SUDAH DIHAPUS sebelum
+commit ini) yang memanggil `goto_scene` langsung tanpa perlu window/fokus visual. **Diganti** jadi
+2 `Tween` terpisah dengan `change_scene_to_file` dipanggil LANGSUNG di antara 2 `await
+tween.finished` — pola ini terbukti lolos sampai tuntas (semua langkah print debug sampai akhir
+fungsi, `_busy` kembali `false`).
+
+**Temuan penting lanjutan, BUKAN bug di kode kita**: setelah fix di atas, test harness ternyata
+*masih* "macet" — tapi investigasi lanjutan (isolasi sampai ke `get_tree().change_scene_to_file()`
+POLOS, tanpa `GameFlow`/`Tween`/shader sama sekali, bahkan ke scene kosong trivial) membuktikan ini
+BUKAN bug di `goto_scene` atau shader kita: **`--headless` + argumen scene command-line override +
+`change_scene_to_file` di tengah jalan** membuat SEMUA pemrosesan `Timer`/frame lanjutan di
+Godot 4.7.2 berhenti total setelah scene berganti, sekalipun scene tujuannya kosong total — limitasi
+engine/mode headless itu sendiri, tervalidasi lewat 6+ percobaan isolasi bertahap (lihat transkrip
+sesi 2026-12-03 kalau perlu detail tiap langkah). Static scene-load check (`--quit-after 1`, yang
+TIDAK pernah mengeksekusi `change_scene_to_file` di runtime) tetap jadi cara verifikasi headless
+yang valid untuk perubahan ini — dan itu yang dipakai di bawah.
+
+**Diverifikasi**: `godot --headless --path . --import` bersih. `--quit-after 1` di 10 scene kunci
+(`Splash`, `Home`, `GameModes`, `Settings`, 6 `feature_*`) semua lolos tanpa error BARU (1 warning
+leaked-ObjectDB pre-existing di `feature_hewan`, tidak terkait perubahan ini). Logika inti
+`goto_scene` (Tween radius close→change_scene→Tween radius open, lengkap sampai `_busy=false`)
+terverifikasi LEWAT eksekusi nyata di harness headless custom sebelum limitasi engine di atas
+ditemukan — bukan cuma dibaca kodenya. Visual langsung di Godot (lihat animasi iris & warna aksen
+sungguhan) **TIDAK dilakukan** sesi ini — konsisten alasan sama seperti 2 entri sebelumnya (window
+focus kalah rebutan dengan aktivitas desktop user) — tetap dicatat sebagai
+belum-diverifikasi-visual, bukan diklaim selesai 100%.

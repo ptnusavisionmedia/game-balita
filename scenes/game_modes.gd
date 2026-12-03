@@ -239,7 +239,7 @@ func _make_module_tile(game: Dictionary) -> Button:
 	var accent := _accent_for(game["kind"])
 	var button := Button.new()
 	button.custom_minimum_size = Vector2(340, 220)
-	button.pressed.connect(func(): GameFlow.start_specific_game(game["scene"]))
+	button.pressed.connect(func(): GameFlow.start_specific_game(game["scene"], accent))
 
 	var style := StyleBoxFlat.new()
 	style.bg_color = AppColors.CREAM
@@ -372,7 +372,7 @@ func _on_jelajah_kreatif_pressed() -> void:
 		return
 	randomize()
 	var pick: Dictionary = pool[randi() % pool.size()]
-	GameFlow.start_specific_game(pick["scene"])
+	GameFlow.start_specific_game(pick["scene"], _accent_for(pick["kind"]))
 
 
 ## Deterministik per hari (bukan `randi()`) — pakai hari-ke-berapa dalam
@@ -384,4 +384,4 @@ func _on_tantangan_harian_pressed() -> void:
 		return
 	var day_of_year: int = Time.get_date_dict_from_system()["day"] + Time.get_date_dict_from_system()["month"] * 31
 	var pick: Dictionary = pool[day_of_year % pool.size()]
-	GameFlow.start_specific_game(pick["scene"])
+	GameFlow.start_specific_game(pick["scene"], _accent_for(pick["kind"]))
