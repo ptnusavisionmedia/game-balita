@@ -2045,3 +2045,42 @@ bug, tidak diubah.
 sentuh, maskot celebrate (220px) tepat di tengah layar, gerbang PIN orang tua (`ParentalGateDialog`)
 muncul normal lewat gear tersamar pojok kanan-bawah. Kode debug (`print`, `_run_debug_tour`,
 `_debug_probe.gd`) + `_debug_tour.flag`/`_debug_tour/` dihapus sebelum commit.
+
+---
+
+## 2026-12-04 — Audit simetri/posisi UI penuh: 2 fix (ikon badge off-center, ikon pil "nongol")
+
+**Konteks**: user minta cek ulang semua UI, fokus ke posisi gambar kurang tengah / slot kurang simetris.
+Screenshot framebuffer semua scene (Home, GameModes, ParentGuide, Settings, 6 `feature_*`) di-crop-zoom
+pakai `System.Drawing` (PowerShell) buat ukur presisi piksel, bukan cuma tebak dari mata.
+
+**Fix 1 — ikon badge "Main Sendiri" tidak center dalam kanvasnya sendiri**:
+`core/assets/images/gui/mode_main_sendiri.png` — diukur bounding-box piksel non-transparan: konten
+pusat di `(553,631)` padahal kanvas 1254x1254 pusatnya `(627,627)` — offset ~74px ke kiri (margin kiri
+11% vs kanan 23%, asimetris). 3 ikon mode lain (`tantangan_harian`, `bareng_ortu`, `jelajah_kreatif`)
+DIUKUR JUGA dan ternyata SUDAH center (offset <1%) — kesan "off-center" di screenshot awal buat yang
+itu cuma salah baca mata, BUKAN bug (dikoreksi setelah diukur, bukan cuma dipercaya dari screenshot).
+**Fix**: geser konten PNG +74px kanan, -4px atas (operasi geser piksel murni lewat `System.Drawing`,
+bukan generate ulang asetnya) — hasil ukur ulang: pusat konten jadi tepat `(627,627)`.
+
+**Fix 2 — ikon speaker/info "nongol" keluar lengkungan kiri tombol pil** (`UIStyle.apply_pill_action`,
+`core/scripts/ui_style.gd`): kena di SEMUA tombol pil ber-ikon app ini (Settings "Suara"/"Panduan Orang
+Tua", `feature_angka` "Sebutkan", `feature_hewan` "Dengar Suaranya"/"Lihat Jawaban"/dll). Akar masalah:
+`Button.icon_alignment` default LEFT nempel PERSIS di tepi kiri rect tombol (stylebox `content_margin`
+default 0), padahal gambar pil (`pill_action_cream.png`/`pill_action_accent.png`) punya lengkungan
+rounded yang masuk ke dalam dari tepi rect — diukur lewat sampling piksel per baris: di pita vertikal
+tempat ikon berada, lengkungan masuk ~5-20px (makin ke atas/bawah makin dalam). **Fix**: tambah
+`style.content_margin_left = style.content_margin_right = 18.0` di `apply_pill_action` — 1 perbaikan
+di 1 tempat otomatis kena ke SEMUA tombol pil ber-ikon di app, teks tombol tanpa ikon (center-aligned)
+tidak kegeser karena margin kiri=kanan simetris.
+
+**Scene lain diperiksa, TIDAK ada temuan**: hearts/hati `feature_angka` (jumlah bervariasi 1-5 itu
+MEKANIK GAME — jumlah objek yang harus dihitung anak — bukan indikator nyawa yang "kurang", sempat
+disalahsangka sebelum baca kode `_render_question()`), balon besar warna-warni di background `feature_angka`
+adalah bagian ilustrasi `bg_angka.png` (bukan elemen UI dinamis), swatch warna `feature_warna` & kunci
+xylophone `feature_musik` sudah center presisi (diukur), slot vs keping `feature_puzzle` yang kelihatan
+"tidak sejajar" (kotak di bawah kotak-kosong TAPI isinya segitiga, dst) itu SENGAJA diacak (gameplay),
+bukan bug tata letak.
+
+**Diverifikasi**: `godot --headless --import` (reimport PNG yang diedit) + screenshot framebuffer ulang
+— badge "Main Sendiri" & ikon pil Settings sudah benar. Kode debug tour dihapus sebelum commit.

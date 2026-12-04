@@ -46,6 +46,18 @@ static func apply_pill_action(button: Button, accent: bool = false) -> void:
 	if FileAccess.file_exists(texture_path):
 		var style := StyleBoxTexture.new()
 		style.texture = load(texture_path)
+		# Fix bug 2026-12-04 (ketahuan lewat screenshot framebuffer + crop
+		# zoom langsung, bukan cuma baca kode): tombol pil BER-IKON (speaker
+		# "Suara", info "Panduan Orang Tua", dkk) ikonnya kelihatan "nongol"
+		# keluar lengkungan kiri pil — `Button.icon_alignment` default LEFT
+		# menempel PERSIS di tepi kiri rect tombol (content_margin stylebox
+		# default 0), padahal gambar pil sendiri punya lengkungan rounded
+		# yang masuk ke dalam dari tepi rect itu. Kasih content margin biar
+		# ikon (dan teks pendamping) ketarik masuk, aman dari lengkungan —
+		# margin kiri/kanan SAMA biar teks tombol TANPA ikon (center-aligned,
+		# "Aktif"/"Lihat"/"Kembali") tetap simetris, tidak kegeser.
+		style.content_margin_left = 18.0
+		style.content_margin_right = 18.0
 		for state in ["normal", "hover", "pressed", "focus"]:
 			button.add_theme_stylebox_override(state, style)
 
