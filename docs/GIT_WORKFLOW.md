@@ -2,6 +2,8 @@
 
 Dokumen ini untuk kamu yang **baru pertama kali kerja tim lewat Git/GitHub**. Dibaca pelan-pelan, tidak perlu hafal, cukup paham alurnya — nanti jadi kebiasaan.
 
+> ⚠️ **Sebelum push/upload ke GitHub, baca dulu [docs/PERINGATAN_SEBELUM_PUSH.md](PERINGATAN_SEBELUM_PUSH.md)** — wajib cek update dulu supaya tidak menimpa kerjaan orang lain.
+
 ---
 
 ## 1. Konsep dasar (wajib paham dulu sebelum praktik)
