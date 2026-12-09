@@ -25,9 +25,17 @@ const BUTTON_TEXTURE_PATH := "res://core/assets/images/gui/button_circle_action.
 
 @export var accent_color: Color = AppColors.SUNSHINE
 
+## Update 2026-12-09 (diminta user: tombol pilihan `feature_hewan` "sangat
+## kecil"): sebelumnya 120x120 HARDCODED di `_ready()`, jadi pemanggil
+## tidak bisa minta lebih besar tanpa `_ready()` menimpanya balik. Sekarang
+## bisa di-override (set SEBELUM node masuk tree, misal langsung setelah
+## `.new()`) — default TETAP 120x120 (minimum dari docs/UI_UX_DESIGN.md),
+## jadi pemanggil lain yang belum di-update tidak berubah ukurannya.
+@export var button_size: Vector2 = Vector2(120, 120)
+
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(120, 120)
+	custom_minimum_size = button_size
 	add_theme_color_override("font_color", Color.WHITE)
 	add_theme_font_size_override("font_size", 34)
 	# Fix bug class 2026-11-26 (lihat UIStyle.apply_icon_frame &

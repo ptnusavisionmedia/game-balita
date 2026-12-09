@@ -12,6 +12,10 @@ const SESSION_ROUNDS := 4
 const DATA_PATH := "res://features/feature_hewan/data/hewan_data.json"
 const StarRewardOverlayScene := preload("res://core/scenes/StarRewardOverlay.tscn")
 
+## Update 2026-12-09 (diminta user: "tombolnya sangat kecil") — naik dari
+## 120x120 lama.
+const CHOICE_BUTTON_SIZE := Vector2(170, 170)
+
 var _animals: Array = []
 
 # Mandiri
@@ -175,8 +179,12 @@ func _render_mandiri_question() -> void:
 		var animal: Dictionary = _animals[idx]
 		var button := BigRoundButton.new()
 		button.accent_color = AppColors.ACCENT_HEWAN
-		_apply_animal_icon(button, animal)
-		button.pivot_offset = button.custom_minimum_size / 2.0
+		# Update 2026-12-09 (diminta user: "tombolnya sangat kecil"): dari
+		# 120x120 (default) ke 170x170 — lihat `button_size` baru di
+		# `big_round_button.gd`.
+		button.button_size = CHOICE_BUTTON_SIZE
+		_apply_animal_icon(button, animal, CHOICE_BUTTON_SIZE)
+		button.pivot_offset = CHOICE_BUTTON_SIZE / 2.0
 		button.pressed.connect(_on_choice_pressed.bind(idx, button))
 		_choices_box.add_child(button)
 
@@ -195,7 +203,13 @@ func _render_mandiri_question() -> void:
 ## teks di bawah, masing-masing `mouse_filter = IGNORE` supaya area tetap
 ## jadi hitbox Button) — pola yang sama dipakai `BigRoundButton` sendiri
 ## untuk bg/shadow (lihat core/scripts/big_round_button.gd).
-func _apply_animal_icon(button: Button, animal: Dictionary) -> void:
+## Update 2026-12-09: offset icon/label dihitung PROPORSIONAL dari `size`
+## (bukan angka pixel tetap lagi) — supaya kalau `CHOICE_BUTTON_SIZE`
+## berubah lagi nanti, proporsinya ikut, tidak perlu diubah manual 2
+## tempat. Juga font label dinaikkan dikit (18→22) karena tombolnya sudah
+## lebih besar, pas-pasan 18px di tombol kecil dulu itu bagian dari
+## komplain "text placement jelek".
+func _apply_animal_icon(button: Button, animal: Dictionary, size: Vector2) -> void:
 	var image_path: String = animal.get("image", "")
 	if image_path != "" and FileAccess.file_exists(image_path):
 		var icon_rect := TextureRect.new()
@@ -204,21 +218,21 @@ func _apply_animal_icon(button: Button, animal: Dictionary) -> void:
 		icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon_rect.anchor_left = 0.0
 		icon_rect.anchor_right = 1.0
-		icon_rect.offset_top = 8.0
-		icon_rect.offset_bottom = 76.0
+		icon_rect.offset_top = size.y * 0.06
+		icon_rect.offset_bottom = size.y * 0.66
 		icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		button.add_child(icon_rect)
 
 		var label := Label.new()
 		label.text = animal.get("name", "?")
 		label.add_theme_color_override("font_color", Color.WHITE)
-		label.add_theme_font_size_override("font_size", 18)
+		label.add_theme_font_size_override("font_size", 22)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		label.anchor_left = 0.0
 		label.anchor_right = 1.0
-		label.offset_top = 76.0
-		label.offset_bottom = 116.0
+		label.offset_top = size.y * 0.68
+		label.offset_bottom = size.y * 0.94
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		button.add_child(label)
 	else:

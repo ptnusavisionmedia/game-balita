@@ -27,7 +27,14 @@ const StarRewardOverlayScene := preload("res://core/scenes/StarRewardOverlay.tsc
 ## Jarak pusat-ke-pusat keping↔slot dianggap "cocok" saat dilepas —
 ## longgar (bukan butuh presisi penuh) karena motorik drag anak 1-5
 ## tahun belum presisi, lihat prinsip sama di docs/UI_UX_DESIGN.md.
-const DROP_MATCH_RADIUS := 80.0
+const DROP_MATCH_RADIUS := 100.0
+
+## Update 2026-12-09 (diminta user: "kecil sekali, besarkan"): slot/keping
+## dinaikkan dari 120/110 ke ukuran ini — konsisten dengan prinsip hit-area
+## ≥120px di docs/UI_UX_DESIGN.md, tapi sebelumnya modul ini masih pakai
+## angka lama dari sebelum prinsip itu dinaikkan ke 120-130px di modul lain.
+const SLOT_SIZE := 160.0
+const PIECE_SIZE := 150.0
 
 var _pieces_data: Array = []
 var _filled_count: int = 0
@@ -88,7 +95,7 @@ func _ready() -> void:
 	for piece in _pieces_data:
 		var id: String = str(piece.get("id", ""))
 		var slot_button := Button.new()
-		slot_button.custom_minimum_size = Vector2(120, 120)
+		slot_button.custom_minimum_size = Vector2(SLOT_SIZE, SLOT_SIZE)
 		slot_button.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_style_slot_empty(slot_button)
 		_set_button_shape_icon(slot_button, piece.get("slot_image", ""), "")
@@ -108,7 +115,7 @@ func _ready() -> void:
 		var id: String = str(piece.get("id", ""))
 		var color := Color(str(piece.get("color_hex", "#FFFFFF")))
 		var piece_button := Button.new()
-		piece_button.custom_minimum_size = Vector2(110, 110)
+		piece_button.custom_minimum_size = Vector2(PIECE_SIZE, PIECE_SIZE)
 		piece_button.mouse_filter = Control.MOUSE_FILTER_IGNORE  # digerakkan manual lewat _input, bukan klik Button
 		_style_piece(piece_button, color, false)
 		_set_button_shape_icon(piece_button, piece.get("shape_image", ""), str(piece.get("name", "")))
@@ -155,11 +162,20 @@ func _style_piece(button: Button, color: Color, selected: bool) -> void:
 		button.add_theme_stylebox_override(state, style)
 
 
+## Update 2026-12-09 (diminta user: "ada border aneh"): SEBELUMNYA border
+## kotak rounded INK 3px ini dipasang SELALU, termasuk saat `slot_image`
+## (ilustrasi outline shape) sudah terpasang — hasilnya 2 garis tepi
+## tumpang tindih (kotak rounded generik + outline gambar) yang kelihatan
+## seperti bug/tidak sengaja. Border kotak sekarang HANYA dipasang kalau
+## TIDAK ada ilustrasi (fallback lama, kotak warna polos) — kalau ada
+## ilustrasi, outline-nya sendiri sudah cukup jadi penanda target, tidak
+## perlu bingkai tambahan.
 func _style_slot_empty(button: Button) -> void:
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0, 0, 0, 0)
-	style.border_color = AppColors.INK
-	style.set_border_width_all(3)
+	if not _has_shape_images:
+		style.border_color = AppColors.INK
+		style.set_border_width_all(3)
 	style.set_corner_radius_all(12)
 	for state in ["normal", "hover", "pressed", "focus"]:
 		button.add_theme_stylebox_override(state, style)
@@ -183,7 +199,7 @@ func _set_button_shape_icon(button: Button, image_path, fallback_text: String) -
 	if path != "" and FileAccess.file_exists(path):
 		button.icon = load(path)
 		button.expand_icon = true
-		button.add_theme_constant_override("icon_max_width", 88)
+		button.add_theme_constant_override("icon_max_width", 130)
 	elif fallback_text != "":
 		button.text = fallback_text
 

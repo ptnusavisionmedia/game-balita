@@ -61,19 +61,57 @@ func _ready() -> void:
 	vbox.add_child(notes_box)
 
 	for i in range(_NOTE_COLORS.size()):
-		var button := BigRoundButton.new()
-		button.accent_color = _NOTE_COLORS[i]
-		if FileAccess.file_exists(_NOTE_IMAGES[i]):
-			button.icon = load(_NOTE_IMAGES[i])
-			button.expand_icon = true
-			button.add_theme_constant_override("icon_max_width", 84)
-		else:
-			button.text = "♪"
-		button.pivot_offset = button.custom_minimum_size / 2.0
+		var button := _make_note_button(i)
 		button.pressed.connect(_on_note_pressed.bind(i, button))
 		notes_box.add_child(button)
 
 	_add_home_button()
+
+
+## Update 2026-12-09 (diminta user: "udah ada notenya malah dikasih
+## background lingkaran lagi"): SEBELUMNYA bilah xilofon (`_NOTE_IMAGES`,
+## sudah berwarna/berbentuk lengkap sendiri — lihat gambarnya) dipasang
+## sebagai `icon` di `BigRoundButton`, yang nambahin lingkaran sticker
+## BERWARNA LAIN (`accent_color`) di belakangnya — dobel background,
+## warnanya pun bentrok sama warna bilah aslinya. Sekarang: kalau
+## gambar bilah ADA, pakai `Button` polos TANPA background apa pun
+## (`flat = true`, tanpa child bg/shadow) — gambar bilah sendiri sudah
+## jadi "tombol"-nya, diperbesar (dari batas lebar 84px jadi area penuh
+## 150x260) supaya lebih besar & gampang ditekan anak. Fallback teks "♪"
+## (belum ada asetnya) TETAP pakai `BigRoundButton` lama — tanpa
+## ilustrasi, perlu bentuk+warna buatan supaya tetap kelihatan seperti
+## tombol, bukan teks polos mengambang.
+const _NOTE_BUTTON_SIZE := Vector2(150, 260)
+
+func _make_note_button(index: int) -> Button:
+	var image_path: String = _NOTE_IMAGES[index]
+	if not FileAccess.file_exists(image_path):
+		var fallback := BigRoundButton.new()
+		fallback.accent_color = _NOTE_COLORS[index]
+		fallback.text = "♪"
+		fallback.pivot_offset = fallback.custom_minimum_size / 2.0
+		return fallback
+
+	var button := Button.new()
+	button.flat = true
+	button.focus_mode = Control.FOCUS_NONE
+	button.custom_minimum_size = _NOTE_BUTTON_SIZE
+
+	var bar := TextureRect.new()
+	# expand_mode WAJIB di-set SEBELUM size/custom_minimum_size (lihat
+	# bug class TextureRect di obsidian-vault/Decisions Log.md 2026-12-03)
+	bar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bar.custom_minimum_size = _NOTE_BUTTON_SIZE
+	bar.size = _NOTE_BUTTON_SIZE
+	bar.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	bar.texture = load(image_path)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.anchor_right = 1.0
+	bar.anchor_bottom = 1.0
+	button.add_child(bar)
+
+	button.pivot_offset = _NOTE_BUTTON_SIZE / 2.0
+	return button
 
 
 ## Tombol darurat, selalu terlihat — pola wajib dari feature_angka.

@@ -2140,3 +2140,43 @@ ikut tergenerate (pola sama seperti aset PNG yang diedit manual sebelumnya di se
 berhasil dimuat & dimainkan `SfxService`, tidak ada error. **PENTING**: ini TETAP placeholder sintetis,
 bukan aset final — dicatat di `docs/ASSET_LIST.md` sebagai yang WAJIB diganti Farel sebelum rilis, sama
 seperti status VO Flite di baris lain.
+
+## 2026-12-09 (lanjutan ke-2, sesi sama) — Perbaikan hitbox kecil & "background lingkaran" di feature_puzzle/musik/hewan
+
+User kirim 3 screenshot (Puzzle, Musik, Hewan) + komplain spesifik: (1) Puzzle — "ada border aneh" +
+ukuran kecil sekali; (2) Musik — bilah xilofon yang sudah punya ilustrasi sendiri masih dikasih
+background lingkaran custom (warna beda, bentrok); (3) Hewan — tombol pilihan sangat kecil, text
+placement jelek. Ditambah arahan umum: jangan pola "background lingkaran custom ganti warna" dipakai
+di semua tempat tanpa mikir cocok tidaknya dengan konten ilustrasinya.
+
+**Root cause per kasus (dicek baca kode langsung, bukan tebak)**:
+- Puzzle (`puzzle.gd`): `_style_slot_empty` SELALU pasang border kotak rounded INK 3px, termasuk saat
+  `slot_image` (ilustrasi outline shape) sudah terpasang — 2 garis tepi tumpang tindih (kotak generik +
+  outline gambar). Slot 120px/keping 110px juga di bawah standar hit-area 120-130px yang sudah dipakai
+  modul lain.
+- Musik (`musik.gd`): bilah xilofon (`bilah_0X_*.png`, sudah berwarna+berbentuk lengkap sendiri — 1 PNG
+  per bar) dipasang sebagai `icon` di `BigRoundButton`, yang nambahin lingkaran sticker ber-`accent_color`
+  TERPISAH di belakangnya — dobel background, warnanya pun beda dari warna bilah aslinya.
+- Hewan (`hewan.gd`, mode Mandiri): pilihan jawaban pakai `BigRoundButton` 120x120 (hardcoded di
+  `big_round_button.gd`, tidak bisa di-override pemanggil) dengan icon+label dijejalkan di dalamnya
+  (icon 68px tinggi, label font 18px di sisa ruang) — kerasa sempit.
+
+**Fix**:
+- `core/scripts/big_round_button.gd`: tambah `@export var button_size` (default tetap 120x120, bisa
+  di-override pemanggil SEBELUM node masuk tree) — `_ready()` pakai `button_size`, bukan hardcode lagi.
+- `puzzle.gd`: slot 120→160px, keping 110→150px, `DROP_MATCH_RADIUS` 80→100 (ikut lebih longgar sesuai
+  elemen yang lebih besar), icon_max_width 88→130. `_style_slot_empty` HANYA pasang border kalau TIDAK
+  ada `slot_image` (fallback lama) — kalau ada ilustrasi, outline-nya sendiri sudah cukup.
+- `musik.gd`: note button sekarang 2 jalur — kalau gambar bilah ADA, pakai `Button` polos TANPA
+  background apa pun (`flat = true`, tanpa child bg/shadow `BigRoundButton`), gambar bilah jadi
+  "tombol"-nya sendiri, diperbesar ke 150x260. Fallback teks "♪" (belum ada aset) TETAP pakai
+  `BigRoundButton` lama (perlu bentuk+warna buatan karena tidak ada ilustrasi).
+- `hewan.gd`: `CHOICE_BUTTON_SIZE` baru 170x170 (pakai `button_size` baru di atas), offset icon/label di
+  `_apply_animal_icon` diubah dari pixel tetap jadi proporsional (`size.y * rasio`) supaya ikut kalau
+  ukurannya berubah lagi nanti, font label 18→22px.
+
+**Diverifikasi**: debug-tour screenshot 3 scene (Puzzle, Musik, Hewan Mandiri) langsung dari Godot —
+border ganda di Puzzle sudah hilang & ukuran jelas lebih besar, bilah Musik tampil sebagai bilah asli
+tanpa lingkaran tambahan, tombol Hewan terlihat jauh lebih besar dengan label yang tidak lagi
+berdesakan. Tidak ada SCRIPT ERROR baru. Kode debug tour dihapus sebelum commit (`git diff --stat`
+nol di `game_flow.gd`).
