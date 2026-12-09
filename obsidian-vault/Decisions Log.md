@@ -2084,3 +2084,45 @@ bukan bug tata letak.
 
 **Diverifikasi**: `godot --headless --import` (reimport PNG yang diedit) + screenshot framebuffer ulang
 — badge "Main Sendiri" & ikon pil Settings sudah benar. Kode debug tour dihapus sebelum commit.
+
+## 2026-12-09 — Hapus confetti bintang di `StarRewardOverlay`, ganti suara + transisi GESER tenang saat auto-lanjut game
+
+User minta: hilangkan bintang yang spawn saat selesai 1 sesi mini-game, ganti suara "berhasil", dan
+lanjut ke game berikutnya TANPA efek flash/warna layar penuh — alasan eksplisit: anak kecil tidak boleh
+disuguhi stimulus flash/berkedip (risiko kejang foto-sensitif), konsisten dengan prinsip #6 yang SUDAH
+ada di `docs/UI_UX_DESIGN.md` sejak awal tapi belum pernah benar-benar diaudit untuk titik ini.
+
+**Root cause 2 lapis yang sebelumnya terjadi tiap selesai 1 sesi mini-game** (baik mode manual maupun
+mode "Play acak infinite", jadi berulang terus tiap pindah ke game lain):
+1. `StarRewardOverlay._spawn_confetti()` — 60 partikel `CPUParticles2D` tekstur bintang beterbangan,
+   `explosiveness = 0.8` (meledak cepat).
+2. Diikuti `GameFlow.finish_game_session()` → `goto_scene()` — iris-wipe WARNA SOLID menutup penuh layar
+   lalu membuka lagi (+ 5 bintang flourish tambahan dari posisi TAP TERAKHIR yang sudah basi, karena
+   transisi ini dipicu otomatis oleh `continued` signal, bukan oleh tap anak sungguhan).
+
+Kombinasi keduanya (partikel ramai + warna layar penuh bergantian cepat, berulang tiap sesi) persis pola
+yang prinsip #6 `docs/UI_UX_DESIGN.md` bilang harus dihindari — hanya saja prinsip itu ditulis 2026-11-20
+dan baru benar-benar diperiksa ulang terhadap titik SELESAI-MAIN ini sekarang, dipicu laporan user.
+
+**Fix**:
+1. `core/scripts/star_reward_overlay.gd`: `_spawn_confetti()` dihapus total. Diganti 1 baris play SFX
+   baru `res://core/assets/audio/sfx_success.wav` (no-op aman kalau file belum ada — pola sama seperti
+   aset lain di app ini, lihat `docs/ASSET_LIST.md`). Ikon ✓/maskot tetap (scale-in pelan, bukan flash).
+2. `core/scripts/game_flow.gd`: `finish_game_session()` dipisah jalurnya dari navigasi biasa — fungsi
+   baru `_goto_scene_gentle()` (dipanggil lewat `_go_home_gentle()`/`_goto_random_game_gentle()`) ganti
+   iris-wipe dengan transisi GESER: screenshot layar sekarang (`get_viewport().get_texture().get_image()`)
+   dipasang sebagai `TextureRect` di atas scene baru yang sudah diganti (`change_scene_to_file`), lalu
+   di-tween geser ke kiri (`TRANS_SINE`/`EASE_IN_OUT`, 0.5s) — TIDAK ADA warna layar penuh yang berganti,
+   TIDAK ADA partikel. Fungsi `goto_scene()` (iris-wipe) & `_goto_random_game()` (dipakai tombol "▶ Play"
+   di Home — tap sungguhan) **TIDAK diubah** — scope perubahan sengaja dibatasi ke titik auto-continue
+   saja, karena navigasi yang dipicu tap anak jelas sebab-akibatnya & jarang terjadi berulang cepat,
+   beda dari auto-lanjut mode infinite yang bisa terjadi berkali-kali berturutan.
+
+**Verifikasi**: debug-tour (instantiate `StarRewardOverlay` manual + panggil `_goto_random_game_gentle()`
+langsung, screenshot 3 titik selama slide) — konfirmasi: overlay cuma ikon+dim backdrop (tanpa partikel),
+slide berjalan mulus tanpa frame warna solid/kosong yang kelihatan. Sempat ada bug sendiri saat refactor:
+`_goto_random_game()` (dipakai `start_random_game()` tombol Play) sempat KETIMPA nama fungsi baru
+`_goto_random_game_gentle()` alih-alih ditambah terpisah — ketahuan langsung lewat `SCRIPT ERROR` saat
+run (bukan lolos diam-diam), diperbaiki sebelum lanjut. Diulang juga full 12-scene tour biasa — tidak ada
+regresi di scene lain. `sfx_success.wav` dicatat sebagai aset SFX baru yang perlu diproduksi di
+`docs/ASSET_LIST.md` (saat ini no-op karena filenya belum ada). Kode debug tour dihapus sebelum commit.

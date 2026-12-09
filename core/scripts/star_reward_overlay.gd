@@ -1,7 +1,7 @@
 extends Control
 class_name StarRewardOverlay
-## Overlay perayaan singkat di akhir sesi mini-game: confetti + 1 ikon
-## keberhasilan, lalu **otomatis** lanjut (tidak perlu tombol "Lanjut",
+## Overlay perayaan singkat di akhir sesi mini-game: 1 ikon keberhasilan +
+## suara "berhasil", lalu **otomatis** lanjut (tidak perlu tombol "Lanjut",
 ## tidak ada jumlah bintang/skor ditampilkan).
 ##
 ## Update 2026-11-20: sebelumnya ada baris bintang (★☆☆) + tombol "Lanjut"
@@ -11,16 +11,21 @@ class_name StarRewardOverlay
 ## docs/UI_UX_DESIGN.md ("tidak ada game over yang menghukum" — dan versi
 ## sebaliknya, tidak ada "menang" yang dikuantifikasi juga).
 ##
+## Update 2026-12-09 (diminta user): confetti bintang (`CPUParticles2D`)
+## DIHAPUS — diganti suara "berhasil" (`sfx_success`). Alasan: efek visual
+## tambahan (partikel beterbangan) di titik yang juga langsung diikuti
+## transisi geser (lihat `GameFlow._goto_scene_gentle`) dianggap berlebihan/
+## berisiko untuk anak kecil yang sensitif cahaya-berkedip — perayaan cukup
+## lewat ikon diam (scale-in pelan) + suara, bukan gerakan ramai di layar.
+##
 ## `stars_earned` TETAP diterima lewat parameter (dipakai `ProgressRepository`
 ## buat data progres internal, calon fitur dashboard orang tua nanti) tapi
 ## **tidak pernah ditampilkan ke anak** di overlay ini.
-##
-## Confetti pakai `CPUParticles2D` bawaan Godot (particle system teruji),
-## bukan animasi partikel buatan sendiri — lihat docs/LIBRARIES.md.
 
 signal continued
 
 const AUTO_CONTINUE_DELAY_SEC := 1.8
+const SUCCESS_SFX_PATH := "res://core/assets/audio/sfx_success.wav"
 
 @export var stars_earned: int = 0
 
@@ -36,7 +41,8 @@ func _ready() -> void:
 	backdrop.anchor_bottom = 1.0
 	add_child(backdrop)
 
-	_spawn_confetti()
+	if FileAccess.file_exists(SUCCESS_SFX_PATH):
+		SfxService.play(load(SUCCESS_SFX_PATH))
 
 	# CenterContainer (bukan anchor 1-titik tanpa offset) supaya ikonnya
 	# tidak kolaps ke size (0,0) — lihat bug yang sama di
@@ -73,29 +79,3 @@ func _ready() -> void:
 
 	await get_tree().create_timer(AUTO_CONTINUE_DELAY_SEC).timeout
 	continued.emit()
-
-
-## Update 2026-12-02 (lihat obsidian-vault/Plan Hapus Prototipe - Aset &
-## Animasi per Mini-Game.md §A.7/§C.4): `texture` DIPASANG — sebelumnya
-## tidak diset sama sekali, jadi Godot render default-nya kotak kecil
-## solid, bukan bentuk yang didesain. `scale_amount_min/max` ditambah
-## supaya ukuran partikel (asalnya 128x128 px tekstur) kelihatan pas kecil
-## saat disebar, bukan sebesar tekstur aslinya.
-func _spawn_confetti() -> void:
-	var confetti := CPUParticles2D.new()
-	add_child(confetti)
-	confetti.position = Vector2(get_viewport_rect().size.x / 2.0, 0)
-	confetti.texture = load("res://core/assets/images/decor/confetti_star.png")
-	confetti.amount = 60
-	confetti.lifetime = 2.0
-	confetti.one_shot = true
-	confetti.explosiveness = 0.8
-	confetti.direction = Vector2(0, 1)
-	confetti.spread = 180
-	confetti.gravity = Vector2(0, 300)
-	confetti.initial_velocity_min = 100
-	confetti.initial_velocity_max = 300
-	confetti.scale_amount_min = 0.15
-	confetti.scale_amount_max = 0.3
-	confetti.color = AppColors.GOLD
-	confetti.emitting = true

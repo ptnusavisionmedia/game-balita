@@ -178,6 +178,19 @@ func start_random_game() -> void:
 	_goto_random_game()
 
 
+## Dipakai `start_random_game()` (tombol "▶ Play" di Home, dipicu tap) —
+## iris-wipe biasa, BEDA dari `_goto_random_game_gentle()` di bawah yang
+## dipakai `finish_game_session()` (auto-continue, bukan tap). Lihat
+## komentar `finish_game_session` untuk alasan 2 jalur terpisah ini.
+func _goto_random_game() -> void:
+	var pool: Array = GAMES.filter(func(g): return g["implemented"])
+	if pool.is_empty():
+		go_home()
+		return
+	var pick: Dictionary = pool[randi() % pool.size()]
+	goto_scene(pick["scene"], _accent_for(pick["kind"]))
+
+
 func start_specific_game(scene_path: String, accent_color: Color = AppColors.SUNSHINE) -> void:
 	infinite_mode = false
 	guided_mode = false
@@ -199,23 +212,83 @@ func go_home() -> void:
 	goto_scene("res://scenes/Home.tscn")
 
 
-## Dipanggil dari tombol "Lanjut" di StarRewardOverlay tiap mini-game,
-## bukan langsung `go_home()` — supaya mode infinite bisa lempar ke game
-## acak lain tanpa mampir ke Home dulu.
+## Dipanggil otomatis dari `StarRewardOverlay.continued` tiap mini-game
+## selesai (bukan lewat tombol, auto-continue) — supaya mode infinite bisa
+## lempar ke game acak lain tanpa mampir ke Home dulu.
+##
+## Update 2026-12-09 (diminta user): dipindah dari `goto_scene` (iris-wipe
+## warna solid + bintang beterbangan dari posisi tap) ke `_goto_scene_gentle`
+## (geser/slide, tanpa warna layar penuh) — KHUSUS buat titik ini (selesai
+## main → lanjut otomatis), bukan navigasi lain. Alasan: transisi ini
+## otomatis (tidak dipicu tap anak), jadi `tap_pos` di `goto_scene` tidak
+## ada artinya (posisi mouse terakhir yang stale) DAN perubahan warna layar
+## penuh yang cepat berpotensi jadi stimulus flash — berisiko untuk anak
+## kecil yang sensitif cahaya/warna berkedip. Navigasi yang dipicu tap
+## langsung oleh anak (tombol Home/Settings/dst) TETAP pakai `goto_scene`
+## iris-wipe — itu dipicu aksi jelas, bukan otomatis, jadi tidak diubah.
 func finish_game_session() -> void:
 	if infinite_mode:
-		_goto_random_game()
+		_goto_random_game_gentle()
 	else:
-		go_home()
+		_go_home_gentle()
 
 
-func _goto_random_game() -> void:
+func _go_home_gentle() -> void:
+	infinite_mode = false
+	guided_mode = false
+	_goto_scene_gentle("res://scenes/Home.tscn")
+
+
+func _goto_random_game_gentle() -> void:
 	var pool: Array = GAMES.filter(func(g): return g["implemented"])
 	if pool.is_empty():
-		go_home()
+		_go_home_gentle()
 		return
 	var pick: Dictionary = pool[randi() % pool.size()]
-	goto_scene(pick["scene"], _accent_for(pick["kind"]))
+	_goto_scene_gentle(pick["scene"])
+
+
+const _GENTLE_SLIDE_DURATION := 0.5
+
+## Transisi "geser" tenang: screenshot layar SEKARANG (mini-game yang baru
+## selesai) dijadikan gambar diam yang digeser pelan ke kiri, menyingkap
+## scene berikutnya yang sudah diam di baliknya — BUKAN fade/flash warna
+## penuh layar. Tidak ada partikel/bintang beterbangan (lihat komentar di
+## `finish_game_session`). Dipakai HANYA untuk auto-continue selesai main.
+func _goto_scene_gentle(scene_path: String) -> void:
+	var now := Time.get_ticks_msec()
+	if _busy or now - _last_nav_time < _NAV_DEBOUNCE_MS:
+		return
+	_last_nav_time = now
+	_busy = true
+
+	var root := get_tree().root
+	var screen_size: Vector2 = Vector2(root.get_visible_rect().size)
+
+	var snapshot_layer := CanvasLayer.new()
+	snapshot_layer.layer = 100
+	var snapshot_rect := TextureRect.new()
+	snapshot_rect.position = Vector2.ZERO
+	snapshot_rect.size = screen_size
+	snapshot_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	snapshot_rect.texture = ImageTexture.create_from_image(root.get_texture().get_image())
+	snapshot_layer.add_child(snapshot_rect)
+	root.add_child(snapshot_layer)
+
+	get_tree().change_scene_to_file(scene_path)
+	# 2 frame biar scene baru sempat selesai di-_ready() & ter-render dulu
+	# di belakang snapshot, sebelum snapshot mulai digeser — supaya tidak
+	# ada 1 frame "layar kosong"/warna default yang kelihatan sekilas.
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	var slide_tween := create_tween()
+	slide_tween.tween_property(snapshot_rect, "position:x", -screen_size.x, _GENTLE_SLIDE_DURATION)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await slide_tween.finished
+
+	snapshot_layer.queue_free()
+	_busy = false
 
 
 ## Duplikat kecil dari `scenes/game_modes.gd::_accent_for` — sengaja tidak

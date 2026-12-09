@@ -50,6 +50,7 @@ PIC: **Farel**. Format: `.wav`/`.ogg`, pendek & ringan (lihat `docs/LIBRARIES.md
 | 3 | `sfx_tap` (netral, bukan benar/salah) | 1 (shared) | `feature_mewarnai`, `feature_puzzle` (opsional pakai `sfx_correct` juga, lihat spek) | sama seperti di atas |
 | 4 | Suara hewan: kucing, anjing, sapi, ayam, kambing, bebek | 6 | `feature_hewan` (dengar suara, kedua mekanik) | `features/feature_hewan/assets/audio/` |
 | 5 | Nada musik pendek | 4-6 | `feature_musik` | `features/feature_musik/assets/audio/` |
+| 6 | `sfx_success` (selesai 1 sesi mini-game — **berbeda** dari `sfx_correct` per-soal, ini jingle penutup singkat) — **BELUM ADA filenya**, dipanggil `StarRewardOverlay` tapi no-op kalau belum ada (lihat `docs/LIBRARIES.md` pola placeholder-aman) | 1 (shared semua modul) | `core/scripts/star_reward_overlay.gd` (ditambah 2026-12-09, gantikan confetti bintang — lihat `obsidian-vault/Decisions Log.md`) | `core/assets/audio/sfx_success.wav` |
 
 **Catatan**: file `sfx_correct`/`sfx_try_again`/`sfx_tap` dipakai lintas modul — pertimbangkan taruh di `core/assets/audio/` (bukan di folder `feature_angka`) supaya jelas statusnya "shared", bukan kelihatan seperti milik 1 modul doang. Belum ada keputusan final soal ini, Farel/Bramantyo yang putuskan saat mulai kerja.
 
