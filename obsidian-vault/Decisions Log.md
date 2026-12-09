@@ -2126,3 +2126,17 @@ slide berjalan mulus tanpa frame warna solid/kosong yang kelihatan. Sempat ada b
 run (bukan lolos diam-diam), diperbaiki sebelum lanjut. Diulang juga full 12-scene tour biasa — tidak ada
 regresi di scene lain. `sfx_success.wav` dicatat sebagai aset SFX baru yang perlu diproduksi di
 `docs/ASSET_LIST.md` (saat ini no-op karena filenya belum ada). Kode debug tour dihapus sebelum commit.
+
+## 2026-12-09 (lanjutan, sesi sama) — Isi placeholder `sfx_success.wav`
+
+User minta file placeholder-nya langsung dibuat (bukan ditinggal kosong sampai Farel produksi aset
+asli). Di-generate lewat kode (PowerShell + `System.IO.BinaryWriter`, tulis header+data WAV PCM manual),
+BUKAN lewat rekaman/generator audio AI — chime pendek (~0.5 detik) 2 nada naik (C5→G5, overlap dikit
+biar nyambung halus) dengan envelope sinus di tiap nada supaya tidak ada klik/pop di awal-akhir. Taruh
+di `core/assets/audio/sfx_success.wav`, lalu `godot --headless --path . --import` supaya `.import`-nya
+ikut tergenerate (pola sama seperti aset PNG yang diedit manual sebelumnya di sesi ini).
+
+**Diverifikasi**: debug-tour instantiate `StarRewardOverlay` sungguhan (bukan cuma baca kode) — file
+berhasil dimuat & dimainkan `SfxService`, tidak ada error. **PENTING**: ini TETAP placeholder sintetis,
+bukan aset final — dicatat di `docs/ASSET_LIST.md` sebagai yang WAJIB diganti Farel sebelum rilis, sama
+seperti status VO Flite di baris lain.
